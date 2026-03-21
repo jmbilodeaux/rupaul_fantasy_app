@@ -80,7 +80,16 @@
       <div id="meatball-menu" class="meatball-menu-panel"></div>
 
       <div class="screen-wrap">
-        <div class="screen"        id="screen-join"></div>
+        <div class="screen" id="screen-join">
+          <div class="join-screen">
+            <div class="join-title">🏁 Drag Race Fantasy League</div>
+            <p style="color:var(--text-sub);text-align:center;margin:0">Enter your league credentials</p>
+            <input id="join-code-input" class="join-field" type="text" placeholder="League ID (e.g. DRAG2026)" autocapitalize="characters" autocorrect="off" />
+            <input id="join-pass-input" class="join-field" type="password" placeholder="Password" />
+            <button class="btn btn-primary" style="width:100%" onclick="joinLeague()">Join League</button>
+            <button class="btn" style="width:100%;margin-top:4px" onclick="showCreateLeagueFromJoin()">Create a League</button>
+          </div>
+        </div>
         <div class="screen"        id="screen-settings"></div>
         <div class="screen active" id="screen-leaderboard"></div>
         <div class="screen"        id="screen-myteam"></div>

@@ -881,6 +881,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   await window.SB.init();
 
   const sbConfigured = !!(window.SUPABASE_CONFIG?.url);
+  // DEBUG: show saved session state visibly
+  const _dbgSaved = localStorage.getItem('drfl_league_session');
+  document.title = _dbgSaved ? 'HAS SESSION' : 'NO SESSION';
 
   if (sbConfigured) {
     // Check for a saved league session in localStorage
