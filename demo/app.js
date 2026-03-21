@@ -865,6 +865,11 @@ function setupTabListeners() {
 
 // ── Boot ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
+  function _showBootError(err) {
+    document.body.innerHTML = `<div style="color:#fff;background:#1a0010;padding:24px;font-family:monospace;font-size:13px;white-space:pre-wrap;position:fixed;inset:0;overflow:auto;z-index:9999">BOOT ERROR:\n${err?.stack || err}</div>`;
+  }
+  try {
+
   // Register service worker for PWA
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(err => {
@@ -915,5 +920,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   setupTabListeners();
   renderAll();
+
+  } catch(err) { _showBootError(err); }
 });
 
