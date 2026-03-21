@@ -1,5 +1,5 @@
 // sw.js — Service Worker for Drag Race Fantasy League PWA
-const CACHE = 'drag-race-v6';
+const CACHE = 'drag-race-v7';
 const STATIC = [
   './',
   './index.html',

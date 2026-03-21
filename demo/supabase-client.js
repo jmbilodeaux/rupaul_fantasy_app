@@ -130,10 +130,14 @@ window.SB = (() => {
         sb.from('show_queens').select('*').eq('season_id', _seasonId).order('sort_order'),
         sb.from('episode_queen_scores').select('*').eq('season_id', _seasonId),
         sb.from('players').select('*'),
-        sb.from('team_submissions').select('*').eq('season_id', _seasonId).eq('league_id', _leagueId),
+        _leagueId
+          ? sb.from('team_submissions').select('*').eq('season_id', _seasonId).eq('league_id', _leagueId)
+          : sb.from('team_submissions').select('*').eq('season_id', _seasonId),
         sb.from('episodes').select('*').eq('season_id', _seasonId).order('number'),
         sb.from('scoring_rules').select('*'),
-        sb.from('league_scoring_rules').select('*').eq('league_id', _leagueId),
+        _leagueId
+          ? sb.from('league_scoring_rules').select('*').eq('league_id', _leagueId)
+          : Promise.resolve({ data: [], error: null }),
       ]);
       if (e1 || e2 || e3 || e4 || e5 || e6 || e7) {
         console.warn('[SB] Load errors:', { e1, e2, e3, e4, e5, e6, e7, e8 });

@@ -897,11 +897,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Show the join screen — meatball.js will handle the rest after joining
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById('screen-join').classList.add('active');
-      // renderLeagueJoin is defined in meatball.js — it may not be loaded yet
-      // so we defer to next tick to allow script to load
-      setTimeout(() => {
-        if (typeof renderLeagueJoin === 'function') renderLeagueJoin();
-      }, 0);
+      document.querySelector('.tab-bar').style.display = 'none';
+      if (typeof renderLeagueJoin === 'function') renderLeagueJoin();
       return;
     }
   } else {

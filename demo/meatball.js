@@ -36,6 +36,7 @@ async function joinLeague() {
   window.SB.setLeague(data.league_id, data.season_id);
   await window.SB.refreshData();
   state.queens = SHOW_QUEENS.map(q => ({ ...q }));
+  document.querySelector('.tab-bar').style.display = '';
   setupTabListeners();
   document.getElementById('screen-join').classList.remove('active');
   switchTab('leaderboard');
