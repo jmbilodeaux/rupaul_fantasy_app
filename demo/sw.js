@@ -1,5 +1,5 @@
 // sw.js — Service Worker for Drag Race Fantasy League PWA
-const CACHE = 'drag-race-v7';
+const CACHE = 'drag-race-v8';
 const STATIC = [
   './',
   './index.html',
@@ -21,12 +21,14 @@ self.addEventListener('install', e => {
   );
 });
 
-// Remove old caches on activate
+// Remove old caches on activate, then force-reload all open tabs
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(clients => clients.forEach(c => c.navigate(c.url)))
   );
 });
 
