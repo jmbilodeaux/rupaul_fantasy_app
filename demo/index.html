@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="DragFantasy" />
   <meta name="theme-color" content="#FF1493" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="app-logo.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -69,18 +70,24 @@
     <div class="phone">
       <div class="dynamic-island"></div>
 
-      <div class="status-bar">
+      <div class="status-bar" style="position:relative">
+        <button class="meatball-btn" onclick="toggleMeatballMenu()">⋮</button>
         <span>9:41</span>
         <div class="status-right"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
       </div>
 
+      <div id="meatball-backdrop" class="meatball-backdrop" onclick="closeMeatballMenu()"></div>
+      <div id="meatball-menu" class="meatball-menu-panel"></div>
+
       <div class="screen-wrap">
+        <div class="screen"        id="screen-join"></div>
+        <div class="screen"        id="screen-settings"></div>
         <div class="screen active" id="screen-leaderboard"></div>
         <div class="screen"        id="screen-myteam"></div>
         <div class="screen"        id="screen-teams"></div>
         <div class="screen"        id="screen-queens"></div>
         <div class="screen"        id="screen-episodes"></div>
-        <div class="screen"        id="screen-admin"></div>
+        <div class="screen"        id="screen-chat"></div>
       </div>
 
       <nav class="tab-bar">
@@ -96,13 +103,13 @@
           <span class="tab-icon">👥</span>
           <span class="tab-label">Teams</span>
         </button>
-        <button class="tab" data-tab="queens">
-          <span class="tab-icon">👸</span>
-          <span class="tab-label">Queens</span>
+        <button class="tab" data-tab="episodes">
+          <span class="tab-icon">📺</span>
+          <span class="tab-label">Episodes</span>
         </button>
-        <button class="tab" data-tab="admin">
-          <span class="tab-icon">⚙️</span>
-          <span class="tab-label">Admin</span>
+        <button class="tab" data-tab="chat">
+          <span class="tab-icon">💬</span>
+          <span class="tab-label">Chat</span>
         </button>
       </nav>
 
@@ -118,5 +125,7 @@
   <script src="data.js"></script>
   <script src="supabase-client.js"></script>
   <script src="app.js"></script>
+  <script src="chat.js"></script>
+  <script src="meatball.js"></script>
 </body>
 </html>

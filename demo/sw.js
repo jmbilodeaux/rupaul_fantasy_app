@@ -1,15 +1,17 @@
 // sw.js — Service Worker for Drag Race Fantasy League PWA
-const CACHE = 'drag-race-v4';
+const CACHE = 'drag-race-v6';
 const STATIC = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './chat.js',
+  './meatball.js',
   './data.js',
   './config.js',
   './supabase-client.js',
   './manifest.json',
-  './icon.svg',
+  './app-logo.png',
 ];
 
 // Cache static assets on install

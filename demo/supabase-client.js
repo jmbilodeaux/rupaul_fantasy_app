@@ -4,9 +4,11 @@
 window.SB = (() => {
   let _sb = null;
   let _session = null;
+  let _leagueId = 1;
+  let _seasonId = 1;
 
   // ── Client ───────────────────────────────────────────────────
-  function client() {
+  function clientFn() {
     if (!_sb && window.SUPABASE_CONFIG?.url && window.supabase) {
       _sb = window.supabase.createClient(
         window.SUPABASE_CONFIG.url,
@@ -17,13 +19,47 @@ window.SB = (() => {
     return _sb;
   }
 
+  function setLeague(leagueId, seasonId) {
+    _leagueId = leagueId;
+    _seasonId = seasonId;
+  }
+
   // ── Transform helpers ────────────────────────────────────────
-  function buildScoringRules(dbRules) {
+  function buildScoringRules(dbRules, leagueRules) {
     const out = {};
     dbRules.forEach(r => {
-      out[r.code] = { points: r.points, label: r.label, emoji: r.emoji,
-                      accumulates: r.accumulates, seasonal: r.is_seasonal };
+      out[r.code] = {
+        points: r.points,
+        label: r.label,
+        shortLabel: r.short_label || null,
+        emoji: r.emoji,
+        accumulates: r.accumulates,
+        seasonal: r.is_seasonal,
+        is_seasonal: r.is_seasonal,
+        ruleType: 'flat',
+        multiplierOf: null,
+        multiplierFactor: 1,
+        sort_order: r.sort_order || 0,
+      };
     });
+    // Apply league-specific overrides if provided
+    if (leagueRules && leagueRules.length) {
+      leagueRules.forEach(r => {
+        out[r.code] = {
+          points: r.points,
+          label: r.label,
+          shortLabel: r.short_label || null,
+          emoji: r.emoji,
+          accumulates: r.accumulates,
+          seasonal: r.is_seasonal,
+          is_seasonal: r.is_seasonal,
+          ruleType: r.rule_type || 'flat',
+          multiplierOf: r.multiplier_of || null,
+          multiplierFactor: r.multiplier_factor || 1,
+          sort_order: r.sort_order || 0,
+        };
+      });
+    }
     return out;
   }
 
@@ -77,31 +113,33 @@ window.SB = (() => {
 
   // ── Apply data to globals ────────────────────────────────────
   async function applyData() {
-    const sb = client();
+    const sb = clientFn();
     if (!sb) return false;
     try {
       const [
-        { data: season,    error: e1 },
-        { data: queens,    error: e2 },
-        { data: eqScores,  error: e3 },
-        { data: players,   error: e4 },
-        { data: teamSubs,  error: e5 },
-        { data: episodes,  error: e6 },
-        { data: rules,     error: e7 },
+        { data: season,      error: e1 },
+        { data: queens,      error: e2 },
+        { data: eqScores,    error: e3 },
+        { data: players,     error: e4 },
+        { data: teamSubs,    error: e5 },
+        { data: episodes,    error: e6 },
+        { data: rules,       error: e7 },
+        { data: leagueRules, error: e8 },
       ] = await Promise.all([
-        sb.from('seasons').select('*').eq('id', 1).single(),
-        sb.from('show_queens').select('*').eq('season_id', 1).order('sort_order'),
-        sb.from('episode_queen_scores').select('*').eq('season_id', 1),
+        sb.from('seasons').select('*').eq('id', _seasonId).single(),
+        sb.from('show_queens').select('*').eq('season_id', _seasonId).order('sort_order'),
+        sb.from('episode_queen_scores').select('*').eq('season_id', _seasonId),
         sb.from('players').select('*'),
-        sb.from('team_submissions').select('*').eq('season_id', 1),
-        sb.from('episodes').select('*').eq('season_id', 1).order('number'),
+        sb.from('team_submissions').select('*').eq('season_id', _seasonId).eq('league_id', _leagueId),
+        sb.from('episodes').select('*').eq('season_id', _seasonId).order('number'),
         sb.from('scoring_rules').select('*'),
+        sb.from('league_scoring_rules').select('*').eq('league_id', _leagueId),
       ]);
       if (e1 || e2 || e3 || e4 || e5 || e6 || e7) {
-        console.warn('[SB] Load errors:', { e1, e2, e3, e4, e5, e6, e7 });
+        console.warn('[SB] Load errors:', { e1, e2, e3, e4, e5, e6, e7, e8 });
         return false;
       }
-      const rulesMap = buildScoringRules(rules);
+      const rulesMap = buildScoringRules(rules, leagueRules || []);
       // Override the global vars (data.js uses var, not const)
       SCORING_RULES  = rulesMap;
       SHOW_QUEENS    = buildShowQueens(queens, eqScores, rulesMap);
@@ -128,7 +166,7 @@ window.SB = (() => {
 
   // ── Public API ───────────────────────────────────────────────
   async function init() {
-    const sb = client();
+    const sb = clientFn();
     if (!sb) return false;
 
     // Process any pending auth callback (magic link redirect)
@@ -153,7 +191,7 @@ window.SB = (() => {
 
   // Re-checks localStorage for a session (call after returning from magic link in Safari)
   async function recheckSession() {
-    const sb = client();
+    const sb = clientFn();
     if (!sb) return null;
     const { data: { session } } = await sb.auth.getSession();
     _session = session;
@@ -169,7 +207,7 @@ window.SB = (() => {
   }
 
   async function signInWithEmail(email) {
-    const sb = client();
+    const sb = clientFn();
     if (!sb) return { error: { message: 'Supabase not configured' } };
     return sb.auth.signInWithOtp({
       email,
@@ -178,7 +216,7 @@ window.SB = (() => {
   }
 
   async function verifyOtpCode(email, token) {
-    const sb = client();
+    const sb = clientFn();
     if (!sb) return { error: { message: 'Supabase not configured' } };
     const { data, error } = await sb.auth.verifyOtp({ email, token: token.trim(), type: 'email' });
     if (!error && data?.session) {
@@ -189,7 +227,7 @@ window.SB = (() => {
   }
 
   async function signOut() {
-    const sb = client();
+    const sb = clientFn();
     if (!sb) return;
     _session = null;
     return sb.auth.signOut();
@@ -206,20 +244,112 @@ window.SB = (() => {
           'Content-Type': 'application/json',
           'apikey': window.SUPABASE_CONFIG.anonKey,
         },
-        body: JSON.stringify({ season_id: 1, episode, queen_scores: queensCodes }),
+        body: JSON.stringify({ season_id: _seasonId, episode, queen_scores: queensCodes }),
       }
     );
     return res.json();
   }
 
   async function eliminateQueen(queenId, eliminatedEp) {
-    const sb = client();
+    const sb = clientFn();
     if (!sb || !_session) return;
     return sb.from('show_queens')
       .update({ eliminated: true, eliminated_ep: eliminatedEp })
       .eq('id', queenId);
   }
 
-  return { init, refreshData, recheckSession, getSession, getCurrentPlayer,
-           signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen };
+  async function verifyLeague(joinCode, password) {
+    const sb = clientFn();
+    if (!sb) return { data: null, error: { message: 'Supabase not configured' } };
+    const { data, error } = await sb.rpc('verify_league_password', {
+      p_join_code: joinCode,
+      p_password: password,
+    });
+    if (error) return { data: null, error };
+    const row = data && data[0];
+    if (!row) return { data: null, error: { message: 'Invalid response' } };
+    return {
+      data: {
+        league_id: row.league_id,
+        season_id: row.season_id,
+        league_name: row.league_name,
+      },
+      error: null,
+    };
+  }
+
+  async function createLeague(name, joinCode, password, rules) {
+    const sb = clientFn();
+    if (!sb || !_session) return { error: { message: 'Not authenticated' } };
+    // Create the league
+    const { data: league, error: leagueErr } = await sb.from('leagues').insert({
+      season_id: _seasonId,
+      name,
+      join_code: joinCode,
+      password_hash: password, // server side hashing via trigger or RLS function recommended
+      created_by: _session.user.id,
+    }).select().single();
+    if (leagueErr) return { error: leagueErr };
+    // Insert custom rules if provided
+    if (rules && rules.length) {
+      const ruleRows = rules.map(r => ({
+        league_id: league.id,
+        code: r.code,
+        points: r.points,
+        label: r.label,
+        short_label: r.shortLabel || null,
+        emoji: r.emoji || null,
+        accumulates: !!r.accumulates,
+        is_seasonal: !!r.is_seasonal,
+        rule_type: r.rule_type || 'flat',
+        multiplier_of: r.multiplier_of || null,
+        multiplier_factor: r.multiplier_factor || 1,
+        sort_order: r.sort_order || 0,
+      }));
+      const { error: rulesErr } = await sb.from('league_scoring_rules').insert(ruleRows);
+      if (rulesErr) return { error: rulesErr };
+    }
+    return { data: league, error: null };
+  }
+
+  async function updateLeagueRules(leagueId, rules) {
+    const sb = clientFn();
+    if (!sb || !_session) return { error: { message: 'Not authenticated' } };
+    // Delete existing rules and replace
+    const { error: delErr } = await sb.from('league_scoring_rules')
+      .delete().eq('league_id', leagueId);
+    if (delErr) return { error: delErr };
+    if (rules && rules.length) {
+      const ruleRows = rules.map(r => ({
+        league_id: leagueId,
+        code: r.code,
+        points: r.points,
+        label: r.label,
+        short_label: r.shortLabel || null,
+        emoji: r.emoji || null,
+        accumulates: !!r.accumulates,
+        is_seasonal: !!r.is_seasonal,
+        rule_type: r.rule_type || 'flat',
+        multiplier_of: r.multiplier_of || null,
+        multiplier_factor: r.multiplier_factor || 1,
+        sort_order: r.sort_order || 0,
+      }));
+      const { error: insErr } = await sb.from('league_scoring_rules').insert(ruleRows);
+      if (insErr) return { error: insErr };
+    }
+    return { error: null };
+  }
+
+  async function getLeagueRules(leagueId) {
+    const sb = clientFn();
+    if (!sb) return { data: null, error: { message: 'Supabase not configured' } };
+    return sb.from('league_scoring_rules').select('*').eq('league_id', leagueId).order('sort_order');
+  }
+
+  return {
+    init, refreshData, recheckSession, getSession, getCurrentPlayer,
+    signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
+    setLeague, verifyLeague, createLeague, updateLeagueRules, getLeagueRules,
+    client: clientFn,
+  };
 })();

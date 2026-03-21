@@ -4,13 +4,16 @@
 
 // ── App State ─────────────────────────────────────────────────
 let state = {
-  currentTab:    'leaderboard',
-  viewingPlayer: 4,        // default: Jill (the app owner)
-  expandedEp:    null,
-  adminModal:    false,
-  teamsFilter:   null,     // queen ID to filter teams by, or null for all
-  pendingCodes:  {},
+  currentTab:     'leaderboard',
+  viewingPlayer:  4,        // default: Jill (the app owner)
+  expandedEp:     null,
+  adminModal:     false,
+  teamsFilter:    null,     // queen ID to filter teams by, or null for all
+  pendingCodes:   {},
+  editingEpisode: null,     // episode number being edited, or null for new
   queens: [],  // populated in init() after data loads
+  leagueSession:  null,     // { leagueId, seasonId, leagueName } once joined
+  showMeatball:   false,    // meatball menu open state
 };
 
 // ── Core Helpers ──────────────────────────────────────────────
@@ -44,7 +47,21 @@ function getRankedPlayers() {
 }
 
 function getPlayerRank(playerId) {
-  return getRankedPlayers().findIndex(p => p.id === playerId) + 1;
+  const ranked = getRankedPlayers();
+  const player = ranked.find(p => p.id === playerId);
+  if (!player) return ranked.length;
+  return ranked.filter(p => p.total > player.total).length + 1;
+}
+
+// Team uniqueness rule: same queens + same winner = duplicate (not allowed).
+// Same queens but different winner = allowed.
+function isExactDuplicateTeam(queensArray, winnerId, excludePlayerId) {
+  const sortedNew = [...queensArray].sort((a, b) => a - b).join(',');
+  return LEAGUE_PLAYERS.some(p => {
+    if (p.id === excludePlayerId) return false;
+    const sortedExisting = [...p.team].sort((a, b) => a - b).join(',');
+    return sortedExisting === sortedNew && p.pickedWinner === winnerId;
+  });
 }
 
 function getPotWinning(rank) {
@@ -72,7 +89,8 @@ function renderCodeChips(codeStr) {
     const pts  = rule.points * count;
     const cls  = ['H','I','J','K','D'].includes(code) ? 'big'
                : rule.points > 0 ? 'pos' : 'neg';
-    const label = count > 1 ? `${code}×${count} (${pts>0?'+':''}${pts})` : `${code} (${pts>0?'+':''}${pts})`;
+    const shortLabel = rule.shortLabel || rule.label.split(/[\s\/]/).slice(0,2).join(' ');
+    const label = count > 1 ? `${shortLabel}×${count} (${pts>0?'+':''}${pts})` : `${shortLabel} (${pts>0?'+':''}${pts})`;
     return `<span class="code-chip ${cls}">${label}</span>`;
   }).join('');
 }
@@ -116,8 +134,8 @@ function renderLeaderboard() {
 
     <div class="section-label">STANDINGS · ${LEAGUE_PLAYERS.length} PLAYERS</div>
 
-    ${ranked.map((p, i) => {
-      const rank = i + 1;
+    ${ranked.map((p) => {
+      const rank = ranked.filter(r => r.total > p.total).length + 1;
       const top  = rank <= 3;
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
       return `
@@ -444,155 +462,19 @@ function setTeamsFilter(queenId) {
   renderTeams();
 }
 
-// ── Screen: Admin ─────────────────────────────────────────────
-function renderAdmin() {
-  const cfg    = SEASON_CONFIG;
-  const nextEp = cfg.airedEpisodes + 1;
-
-  const allRules = Object.entries(SCORING_RULES);
-  const quickRef = allRules.map(([code, rule]) => {
-    const isNeg     = rule.points < 0;
-    const isSeasonal = rule.seasonal;
-    const bg = isSeasonal
-      ? 'linear-gradient(135deg,#cc8800,#996600)' : isNeg
-      ? 'linear-gradient(135deg,#555,#333)'
-      : 'linear-gradient(135deg,var(--pink),var(--purple))';
-    const textColor  = isSeasonal ? '#000' : '#fff';
-    const ptsColor   = isSeasonal ? 'var(--gold)' : isNeg ? 'var(--red)' : 'var(--green)';
-    const accum      = rule.accumulates ? ' ×' : '';
-    return `
-      <div class="qr-row">
-        <div class="qr-code" style="background:${bg};color:${textColor}">${code}</div>
-        <div class="qr-label">${rule.label}${rule.accumulates ? ' <em>(stacks)</em>' : ''}</div>
-        <div class="qr-pts" style="color:${ptsColor}">${rule.points > 0 ? '+' : ''}${rule.points}${accum}</div>
-      </div>
-    `;
-  }).join('');
-
-  // Determine auth state
-  const session       = window.SB?.getSession() || null;
-  const currentPlayer = window.SB?.getCurrentPlayer() || null;
-  const isAdmin       = currentPlayer?.isAdmin === true;
-  const sbConfigured  = !!(window.SUPABASE_CONFIG?.url);
-
-  // If Supabase is configured but user isn't an authenticated admin, show login screen
-  if (sbConfigured && !isAdmin) {
-    document.getElementById('screen-admin').innerHTML = `
-      <div class="screen-header pink-grad">
-        <div class="header-title">⚙️ Admin</div>
-        <div class="header-sub">League management</div>
-      </div>
-      <div class="admin-login-card">
-        <div class="login-icon">🔐</div>
-        <div class="login-heading">Admin Sign In</div>
-        <div class="login-sub">Enter your email — we'll send you a one-tap magic link.</div>
-        <input type="email" id="admin-email-input" class="login-email-input"
-               placeholder="your@email.com" autocomplete="email" />
-        <button class="admin-action-btn" style="margin-top:12px" onclick="adminRequestMagicLink()">
-          <span class="btn-icon">✉️</span>
-          <div>
-            <div>Send Magic Link</div>
-            <div class="btn-sub">No password needed</div>
-          </div>
-        </button>
-        ${session ? `<div class="login-sub" style="margin-top:16px;color:var(--text-sub)">Signed in as ${session.user.email} — but this account isn't linked to an admin player yet.<br><br>Ask the league manager to run:<br><code style="font-size:10px;color:var(--green)">UPDATE players SET auth_id='${session.user.id}' WHERE display_name='YourName';</code></div>
-        <button class="admin-secondary-btn" style="margin-top:8px" onclick="adminSignOut()">Sign out</button>` : ''}
-      </div>
-    `;
-    return;
-  }
-
-  document.getElementById('screen-admin').innerHTML = `
-    <div class="screen-header pink-grad">
-      <div class="header-title">⚙️ Admin</div>
-      <div class="header-sub">${sbConfigured ? `Signed in as ${currentPlayer?.name || session?.user?.email} · <a href="#" onclick="adminSignOut();return false;" style="color:var(--pink)">Sign out</a>` : 'League management · demo mode'}</div>
-    </div>
-
-    <div class="admin-header-note">${sbConfigured ? '🟢 Connected to Supabase — score posts save to the real database.' : '⚠️ Demo mode — changes apply to this session only.'}</div>
-
-    <div class="admin-stat-row">
-      <div class="admin-stat"><div class="s-val">${LEAGUE_PLAYERS.length}</div><div class="s-label">Players</div></div>
-      <div class="admin-stat"><div class="s-val">${cfg.airedEpisodes}</div><div class="s-label">Episodes</div></div>
-      <div class="admin-stat"><div class="s-val">${getActiveQueens().length}</div><div class="s-label">Queens Left</div></div>
-      <div class="admin-stat"><div class="s-val">$${cfg.totalPot}</div><div class="s-label">Pot</div></div>
-    </div>
-
-    <div class="section-label">QUICK REFERENCE</div>
-    <div class="admin-quick-ref">${quickRef}</div>
-
-    <div class="section-label">SCORE ENTRY</div>
-    <button class="admin-action-btn" onclick="openScoreModal()">
-      <span class="btn-icon">➕</span>
-      <div>
-        <div>Enter Episode ${nextEp} Scores</div>
-        <div class="btn-sub">${getActiveQueens().length} queens to score · auto-updates all ${LEAGUE_PLAYERS.length} players</div>
-      </div>
-    </button>
-
-    <div class="section-label">QUEEN ELIMINATION</div>
-    <div style="font-size:12px;color:var(--text-sub);padding:0 16px 10px">
-      Mark a queen as eliminated to remove them from future score entry. Past points are kept.
-    </div>
-    ${state.queens.filter(q => !q.eliminated).sort((a,b) => a.name.localeCompare(b.name)).map(q => {
-      const initials = q.name.split(' ').map(w=>w[0]).join('').slice(0,2);
-      const draftedBy = LEAGUE_PLAYERS.filter(p => p.team.includes(q.id)).length;
-      return `
-        <div class="admin-secondary-btn" style="justify-content:space-between"
-             onclick="confirmEliminate(${q.id})">
-          <div style="display:flex;align-items:center;gap:10px">
-            <div class="queen-dot" style="background:${q.color};width:34px;height:34px;font-size:12px;flex-shrink:0">${initials}</div>
-            <div>
-              <div style="font-size:14px;font-weight:600">${q.name}</div>
-              <div style="font-size:11px;color:var(--text-sub)">${queenTotal(q)} pts · on ${draftedBy} teams</div>
-            </div>
-          </div>
-          <div style="color:var(--red);font-size:12px;font-weight:700">Out ✕</div>
-        </div>
-      `;
-    }).join('')}
-
-    ${state.queens.filter(q => q.eliminated).length > 0 ? `
-      <div class="section-label" style="margin-top:4px">ALREADY ELIMINATED</div>
-      ${state.queens.filter(q => q.eliminated).map(q => {
-        const initials = q.name.split(' ').map(w=>w[0]).join('').slice(0,2);
-        return `
-          <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;opacity:0.45">
-            <div class="queen-dot" style="background:${q.color};width:34px;height:34px;font-size:12px;flex-shrink:0">${initials}</div>
-            <div style="font-size:14px;color:var(--text-sub)">${q.name} — eliminated Ep ${q.eliminatedEp}</div>
-          </div>
-        `;
-      }).join('')}
-    ` : ''}
-
-    <div class="section-label">OTHER</div>
-    <button class="admin-secondary-btn" onclick="showToast('Reminder sent to all players!')">
-      <span>📣</span>
-      <div><div>Notify All Players</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">Push notification that scores updated</div></div>
-    </button>
-    <button class="admin-secondary-btn" onclick="showToast('Teams are locked — Ep 1 has aired')">
-      <span>🔒</span>
-      <div><div>Team Submissions ${cfg.teamsLocked ? 'Locked' : 'Open'}</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px">${cfg.teamsLocked ? 'Ep 1 has aired — no more changes' : 'Players can still edit their teams'}</div></div>
-    </button>
-
-    <div style="height:20px"></div>
-  `;
-
-  renderScoreModal();
-}
-
 // ── Score Entry Modal ─────────────────────────────────────────
 function renderScoreModal() {
-  const nextEp = SEASON_CONFIG.airedEpisodes + 1;
-  const active = getActiveQueens();
+  const nextEp    = SEASON_CONFIG.airedEpisodes + 1;
+  const queenPool = state.editingEpisode ? state.queens : getActiveQueens();
 
-  // Init pending codes for each active queen (E/C are counts; others are booleans)
-  active.forEach(q => {
+  // Ensure pendingCodes initialized for all queens in pool
+  queenPool.forEach(q => {
     if (!state.pendingCodes[q.id]) {
-      state.pendingCodes[q.id] = { A:false, B:false, C:0, D:false, E:0, F:false, G:false, H:false, I:false, J:false, K:false };
+      state.pendingCodes[q.id] = Object.fromEntries(Object.keys(SCORING_RULES).map(k => [k, 0]));
     }
   });
 
-  const queenForms = active.sort((a,b) => a.name.localeCompare(b.name)).map(queen => {
+  const queenForms = queenPool.sort((a,b) => a.name.localeCompare(b.name)).map(queen => {
     const codes    = state.pendingCodes[queen.id];
     const initials = queen.name.split(' ').map(w=>w[0]).join('').slice(0,2);
     const epPts    = calcPendingPoints(queen.id);
@@ -613,6 +495,9 @@ function renderScoreModal() {
     `;
   }).join('');
 
+  const epLabel  = state.editingEpisode ? `Ep ${state.editingEpisode}` : `Ep ${nextEp}`;
+  const isEdit   = !!state.editingEpisode;
+
   const existing = document.getElementById('score-modal');
   const modal    = existing || document.createElement('div');
   modal.id        = 'score-modal';
@@ -620,11 +505,10 @@ function renderScoreModal() {
   modal.innerHTML = `
     <div class="modal-header">
       <button class="modal-back" onclick="closeScoreModal()">← Back</button>
-      <div class="modal-title">Ep ${nextEp} Scores</div>
+      <div class="modal-title">${isEdit ? '✏️ Edit' : '➕ Enter'} ${epLabel} Scores</div>
     </div>
     <div style="font-size:12px;color:var(--text-sub);padding:10px 14px 4px">
-      Only queens still in the competition are shown.<br>
-      <strong style="color:var(--text)">E and C accumulate</strong> — tap multiple times to add more.
+      All point buttons accumulate — tap multiple times to stack.<br>
       H/I/J/K are end-of-season bonuses — use at the finale.
     </div>
     ${queenForms}
@@ -633,79 +517,53 @@ function renderScoreModal() {
       <div style="font-size:12px;color:var(--text-sub)">Select codes above to see changes.</div>
     </div>
     <button class="submit-btn" onclick="submitEpisodeScores()">
-      ✓ Post Episode ${nextEp} Scores
+      ✓ ${isEdit ? 'Update' : 'Post'} ${epLabel} Scores
     </button>
   `;
 
   if (!existing) {
-    document.getElementById('screen-admin').appendChild(modal);
+    document.querySelector('.screen-wrap').appendChild(modal);
   }
   updateScorePreview();
 }
 
 // Render the button row for a single queen in the score modal
+// All codes accumulate — tap to add, tap − to remove
 function renderCodeButtons(queenId) {
   const codes = state.pendingCodes[queenId];
   if (!codes) return '';
 
-  // Regular episode codes
-  const toggleCodes = ['A','B','D','F','G'];
-  const accumCodes  = ['E','C'];
-  // End-of-season bonuses
-  const seasonalCodes = ['H','I','J','K'];
+  const episodeCodes  = Object.entries(SCORING_RULES).filter(([,r]) => !r.is_seasonal).map(([c]) => c);
+  const seasonalCodes = Object.entries(SCORING_RULES).filter(([,r]) => r.is_seasonal).map(([c]) => c);
 
-  const toggleHtml = toggleCodes.map(code => {
-    const rule  = SCORING_RULES[code];
-    const isNeg = rule.points < 0;
-    return `
-      <button class="code-toggle ${codes[code] ? 'selected' : ''} ${isNeg ? 'neg-code' : ''}"
-              onclick="toggleCode(${queenId},'${code}')">
-        ${code} <span class="code-pts-label">${rule.points > 0 ? '+' : ''}${rule.points}</span>
-      </button>
-    `;
-  }).join('');
-
-  const accumHtml = accumCodes.map(code => {
+  const makeBtn = (code, extraClass = '') => {
     const rule  = SCORING_RULES[code];
     const count = codes[code] || 0;
+    const isNeg = rule.points < 0;
     return `
       <div class="accum-group">
-        <button class="code-toggle accum ${count > 0 ? 'selected' : ''}"
+        <button class="code-toggle accum ${count > 0 ? 'selected' : ''} ${isNeg ? 'neg-code' : ''} ${extraClass}"
                 onclick="incrementCode(${queenId},'${code}')">
-          ${code} <span class="code-pts-label">${rule.points > 0 ? '+' : ''}${rule.points}</span>
+          <span class="code-btn-label">${rule.label}</span>
+          <span class="code-pts-label">${rule.points > 0 ? '+' : ''}${rule.points}${rule.accumulates || count > 1 ? '×' : ''}</span>
           ${count > 0 ? `<span class="accum-count">×${count}</span>` : ''}
         </button>
         ${count > 0 ? `<button class="accum-minus" onclick="decrementCode(${queenId},'${code}')">−</button>` : ''}
       </div>
     `;
-  }).join('');
-
-  const seasonalHtml = seasonalCodes.map(code => {
-    const rule = SCORING_RULES[code];
-    return `
-      <button class="code-toggle seasonal-code ${codes[code] ? 'selected' : ''}"
-              onclick="toggleCode(${queenId},'${code}')">
-        ${code} <span class="code-pts-label">+${rule.points}</span>
-      </button>
-    `;
-  }).join('');
+  };
 
   return `
-    ${toggleHtml}${accumHtml}
-    <div class="seasonal-divider">
-      <span>Season-end bonuses</span>
-    </div>
-    ${seasonalHtml}
+    ${episodeCodes.map(c => makeBtn(c)).join('')}
+    <div class="seasonal-divider"><span>Season-end bonuses</span></div>
+    ${seasonalCodes.map(c => makeBtn(c, 'seasonal-code')).join('')}
   `;
 }
 
 function calcPendingPoints(queenId) {
   const codes = state.pendingCodes[queenId];
   if (!codes) return 0;
-  let pts = 0;
-  ['A','B','D','F','G','H','I','J','K'].forEach(c => { if (codes[c]) pts += SCORING_RULES[c].points; });
-  ['E','C'].forEach(c => { pts += (codes[c] || 0) * SCORING_RULES[c].points; });
-  return pts;
+  return Object.keys(SCORING_RULES).reduce((pts, c) => pts + (codes[c] || 0) * SCORING_RULES[c].points, 0);
 }
 
 function refreshQueenEntry(queenId) {
@@ -719,13 +577,11 @@ function refreshQueenEntry(queenId) {
 }
 
 function toggleCode(queenId, code) {
-  if (!state.pendingCodes[queenId]) state.pendingCodes[queenId] = { A:false, B:false, C:0, D:false, E:0, F:false, G:false };
-  state.pendingCodes[queenId][code] = !state.pendingCodes[queenId][code];
-  refreshQueenEntry(queenId);
+  incrementCode(queenId, code);
 }
 
 function incrementCode(queenId, code) {
-  if (!state.pendingCodes[queenId]) state.pendingCodes[queenId] = { A:false, B:false, C:0, D:false, E:0, F:false, G:false };
+  if (!state.pendingCodes[queenId]) state.pendingCodes[queenId] = Object.fromEntries(Object.keys(SCORING_RULES).map(k => [k, 0]));
   state.pendingCodes[queenId][code] = (state.pendingCodes[queenId][code] || 0) + 1;
   refreshQueenEntry(queenId);
 }
@@ -767,10 +623,24 @@ function updateScorePreview() {
   `;
 }
 
-function openScoreModal() {
-  // Reset pending codes for each active queen
-  getActiveQueens().forEach(q => {
-    state.pendingCodes[q.id] = { A:false, B:false, C:0, D:false, E:0, F:false, G:false, H:false, I:false, J:false, K:false };
+function openScoreModal(episodeNumber) {
+  state.editingEpisode = episodeNumber || null;
+  const allQueens = episodeNumber
+    ? state.queens  // show all queens (including eliminated) when editing past episode
+    : getActiveQueens();
+
+  // Reset or pre-populate pending codes
+  allQueens.forEach(q => {
+    if (episodeNumber) {
+      // Pre-populate from existing episode codes
+      const existing = parseCodes(q.episodeCodes[episodeNumber] || '');
+      state.pendingCodes[q.id] = Object.fromEntries(Object.keys(SCORING_RULES).map(k => [k, 0]));
+      Object.entries(existing).forEach(([code, count]) => {
+        state.pendingCodes[q.id][code] = count;
+      });
+    } else {
+      state.pendingCodes[q.id] = Object.fromEntries(Object.keys(SCORING_RULES).map(k => [k, 0]));
+    }
   });
   state.adminModal = true;
   renderScoreModal();
@@ -784,23 +654,16 @@ function closeScoreModal() {
 }
 
 async function submitEpisodeScores() {
-  const nextEp = SEASON_CONFIG.airedEpisodes + 1;
+  const targetEp = state.editingEpisode || (SEASON_CONFIG.airedEpisodes + 1);
+  const queenPool = state.editingEpisode ? state.queens : getActiveQueens();
 
-  // Build codes array for each active queen
-  const queensCodes = getActiveQueens().map(queen => {
-    const codes = state.pendingCodes[queen.id];
+  // Build codes array for each queen (all codes are counts now)
+  const queensCodes = queenPool.map(queen => {
+    const codes = state.pendingCodes[queen.id] || {};
     const parts = [];
-    if (codes?.A) parts.push('A');
-    if (codes?.B) parts.push('B');
-    for (let i = 0; i < (codes?.C || 0); i++) parts.push('C');
-    if (codes?.D) parts.push('D');
-    for (let i = 0; i < (codes?.E || 0); i++) parts.push('E');
-    if (codes?.F) parts.push('F');
-    if (codes?.G) parts.push('G');
-    if (codes?.H) parts.push('H');
-    if (codes?.I) parts.push('I');
-    if (codes?.J) parts.push('J');
-    if (codes?.K) parts.push('K');
+    Object.keys(SCORING_RULES).forEach(c => {
+      for (let i = 0; i < (codes[c] || 0); i++) parts.push(c);
+    });
     return { queen_id: queen.id, codes: parts };
   });
 
@@ -809,28 +672,31 @@ async function submitEpisodeScores() {
     // Post to Supabase and reload all data
     closeScoreModal();
     showToast('⏳ Saving scores…');
-    const result = await window.SB.postEpisodeScores(nextEp, queensCodes);
+    const result = await window.SB.postEpisodeScores(targetEp, queensCodes);
     if (result?.ok) {
       await window.SB.refreshData();
       state.queens = SHOW_QUEENS.map(q => ({ ...q }));
+      const wasEditing = !!state.editingEpisode;
       state.pendingCodes = {};
-      showToast(`✅ Episode ${nextEp} scores posted!`);
+      state.editingEpisode = null;
+      showToast(`✅ Episode ${targetEp} scores ${wasEditing ? 'updated' : 'posted'}!`);
     } else {
       showToast(`❌ ${result?.error || 'Failed to save scores'}`);
       return;
     }
   } else {
     // Demo / offline mode: apply locally in memory
-    getActiveQueens().forEach(queen => {
+    queenPool.forEach(queen => {
       const qc = queensCodes.find(x => x.queen_id === queen.id);
       if (!qc) return;
-      queen.episodeCodes[nextEp]  = qc.codes.join(',');
-      queen.episodePoints[nextEp] = calcPendingPoints(queen.id);
+      queen.episodeCodes[targetEp]  = qc.codes.join(',');
+      queen.episodePoints[targetEp] = calcPendingPoints(queen.id);
     });
-    SEASON_CONFIG.airedEpisodes = nextEp;
-    state.pendingCodes = {};
+    if (!state.editingEpisode) SEASON_CONFIG.airedEpisodes = targetEp;
+    state.pendingCodes   = {};
+    state.editingEpisode = null;
     closeScoreModal();
-    showToast(`✅ Episode ${nextEp} scores posted! (local demo)`);
+    showToast(`✅ Episode ${targetEp} scores saved! (local demo)`);
   }
 
   renderAll();
@@ -852,7 +718,6 @@ async function confirmEliminate(queenId) {
       queen.eliminatedEp = SEASON_CONFIG.airedEpisodes;
     }
     showToast(`💔 ${queen.name} has been eliminated`);
-    renderAdmin();
     renderQueens();
     renderLeaderboard();
   }
@@ -875,9 +740,9 @@ function renderScreen(tab) {
     case 'leaderboard': renderLeaderboard(); break;
     case 'myteam':      renderMyTeam();      break;
     case 'teams':       renderTeams();       break;
-    case 'queens':      renderQueens();      break;
     case 'episodes':    renderEpisodes();    break;
-    case 'admin':       renderAdmin();       break;
+    // 'chat' is handled by chat.js which patches renderScreen
+    // 'settings' is handled by meatball.js which patches renderScreen
   }
 }
 
@@ -923,7 +788,7 @@ async function adminRequestMagicLink() {
     <div class="login-sub" style="margin-top:16px;color:var(--text-sub)">
       Or tap the magic link in your email and use the app in your browser.
     </div>
-    <button class="admin-secondary-btn" style="margin-top:8px" onclick="renderAdmin()">
+    <button class="admin-secondary-btn" style="margin-top:8px" onclick="renderMeatballSection('account')">
       Try a different email
     </button>
   `;
@@ -964,7 +829,7 @@ async function adminCheckSession() {
 async function adminSignOut() {
   await window.SB?.signOut();
   showToast('Signed out');
-  renderAdmin();
+  renderAll();
 }
 
 // Called by supabase-client.js when real-time data changes arrive
@@ -972,6 +837,31 @@ window.onSupabaseUpdate = () => {
   state.queens = SHOW_QUEENS.map(q => ({ ...q }));
   renderAll();
 };
+
+// ── Tab Setup (callable after joining a league) ───────────────
+function setupTabListeners() {
+  // Player selector
+  const sel = document.getElementById('player-select');
+  if (sel) {
+    sel.innerHTML = '';
+    LEAGUE_PLAYERS.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    });
+    sel.value = state.viewingPlayer;
+    sel.onchange = () => {
+      state.viewingPlayer = +sel.value;
+      if (state.currentTab === 'myteam') renderMyTeam();
+    };
+  }
+
+  // Tab buttons
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.onclick = () => switchTab(btn.dataset.tab);
+  });
+}
 
 // ── Boot ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
@@ -982,37 +872,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Generate apple-touch-icon from canvas (iOS home screen)
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 512, 512);
-    grad.addColorStop(0, '#FF1493');
-    grad.addColorStop(1, '#8B008B');
-    ctx.fillStyle = grad;
-    roundRect(ctx, 0, 0, 512, 512, 112);
-    ctx.fill();
-    // Crown shape
-    ctx.fillStyle = '#FFD700';
-    ctx.beginPath();
-    ctx.moveTo(80, 332); ctx.lineTo(150, 158); ctx.lineTo(256, 250);
-    ctx.lineTo(362, 158); ctx.lineTo(432, 332); ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(80, 332, 352, 76);
-    // Jewels
-    [[80,332],[150,158],[256,250],[362,158],[432,332]].forEach(([x,y], i) => {
-      ctx.fillStyle = i % 2 === 0 ? '#FF1493' : '#CC44FF';
-      ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI*2); ctx.fill();
-    });
-    const link = document.createElement('link');
-    link.rel = 'apple-touch-icon';
-    link.href = canvas.toDataURL('image/png');
-    document.head.appendChild(link);
-  } catch(e) { /* ignore if canvas not available */ }
-
   // Load data from Supabase (or fall back to static data.js)
   await window.SB.init();
+
+  const sbConfigured = !!(window.SUPABASE_CONFIG?.url);
+
+  if (sbConfigured) {
+    // Check for a saved league session in localStorage
+    const saved = localStorage.getItem('drfl_league_session');
+    if (saved) {
+      try {
+        const session = JSON.parse(saved);
+        state.leagueSession = session;
+        window.SB.setLeague(session.leagueId, session.seasonId);
+        await window.SB.refreshData();
+      } catch (e) {
+        console.warn('[Boot] Failed to restore league session', e);
+        localStorage.removeItem('drfl_league_session');
+        state.leagueSession = null;
+      }
+    }
+
+    if (!state.leagueSession) {
+      // Show the join screen — meatball.js will handle the rest after joining
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-join').classList.add('active');
+      // renderLeagueJoin is defined in meatball.js — it may not be loaded yet
+      // so we defer to next tick to allow script to load
+      setTimeout(() => {
+        if (typeof renderLeagueJoin === 'function') renderLeagueJoin();
+      }, 0);
+      return;
+    }
+  } else {
+    // Demo mode — use a synthetic leagueSession so the app continues normally
+    state.leagueSession = { leagueId: 1, seasonId: 1, leagueName: 'Demo League' };
+  }
 
   // Initialize queens from whichever data source was used
   state.queens = SHOW_QUEENS.map(q => ({ ...q }));
@@ -1021,41 +916,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const me = window.SB.getCurrentPlayer();
   if (me) state.viewingPlayer = me.id;
 
-  // Player selector
-  const sel = document.getElementById('player-select');
-  if (sel) {
-    LEAGUE_PLAYERS.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.name;
-      sel.appendChild(opt);
-    });
-    sel.value = state.viewingPlayer;
-    sel.addEventListener('change', () => {
-      state.viewingPlayer = +sel.value;
-      if (state.currentTab === 'myteam') renderMyTeam();
-    });
-  }
-
-  // Tab buttons
-  document.querySelectorAll('.tab').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
+  setupTabListeners();
   renderAll();
 });
 
-// Helper for rounded rect (canvas)
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
