@@ -55,7 +55,7 @@ serve(async (req: Request) => {
 
     const { data: playerRow, error: playerError } = await supabase
       .from("players")
-      .select("is_admin")
+      .select("id, is_admin")
       .eq("auth_id", user.id)
       .single();
 
@@ -87,7 +87,7 @@ serve(async (req: Request) => {
       episode,
       queen_id: qs.queen_id,
       codes: qs.codes,
-      entered_by: playerRow ? user.id : null,
+      entered_by: playerRow.id,
       entered_at: new Date().toISOString(),
     }));
 

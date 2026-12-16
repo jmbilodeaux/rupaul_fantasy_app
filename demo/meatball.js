@@ -16,13 +16,23 @@ function renderLeagueJoin() {
   el.innerHTML = `
     <div class="join-screen">
       <div class="join-title">🏁 Drag Race Fantasy League</div>
-      <p style="color:var(--text-sub);text-align:center;margin:0">Enter your league credentials</p>
+      <p style="color:var(--text-sub);text-align:center;margin:0">Join your league</p>
       <input id="join-code-input" class="join-field" type="text"
         placeholder="League ID (e.g. DRAG2026)" autocapitalize="characters" autocorrect="off" />
-      <input id="join-pass-input" class="join-field" type="password" placeholder="Password" />
+      <input id="join-pass-input" class="join-field" type="password" placeholder="Password"
+        onkeydown="if(event.key==='Enter')joinLeague()" />
       <button class="btn btn-primary" style="width:100%" onclick="joinLeague()">Join League</button>
-      <button class="btn" style="width:100%;margin-top:4px" onclick="showCreateLeagueFromJoin()">Create a League</button>
+      <div class="join-or">or</div>
+      <button class="btn" style="width:100%" onclick="previewLeague()">👀 Preview league (read-only)</button>
+      <button class="link-btn" onclick="showCreateLeagueFromJoin()">Create a league</button>
     </div>`;
+}
+
+function start_league_session(session) {
+  state.leagueSession = session;
+  state.preview = !!session.preview;
+  localStorage.setItem('drfl_league_session', JSON.stringify(session));
+  window.SB.setLeague(session.leagueId, session.seasonId);
 }
 
 async function joinLeague() {
@@ -31,15 +41,18 @@ async function joinLeague() {
   if (!code || !pass) { showToast('Please enter league ID and password'); return; }
   const { data, error } = await window.SB.verifyLeague(code, pass);
   if (error || !data) { showToast('Invalid league ID or password'); return; }
-  state.leagueSession = { leagueId: data.league_id, seasonId: data.season_id, leagueName: data.league_name };
-  localStorage.setItem('drfl_league_session', JSON.stringify(state.leagueSession));
-  window.SB.setLeague(data.league_id, data.season_id);
+  start_league_session({ leagueId: data.league_id, seasonId: data.season_id, leagueName: data.league_name });
   await window.SB.refreshData();
-  state.queens = SHOW_QUEENS.map(q => ({ ...q }));
-  document.querySelector('.tab-bar').style.display = '';
-  setupTabListeners();
-  document.getElementById('screen-join').classList.remove('active');
-  switchTab('leaderboard');
+  enter_app();
+}
+
+async function previewLeague() {
+  const { data } = await window.SB.getFirstLeague();
+  const league = data || { id: 1, season_id: 1, name: 'Demo League' };
+  start_league_session({ leagueId: league.id, seasonId: league.season_id, leagueName: league.name, preview: true });
+  const ok = await window.SB.refreshData();
+  if (!ok) showToast('Offline: showing sample data');
+  enter_app();
 }
 
 function showCreateLeagueFromJoin() {
@@ -63,19 +76,22 @@ function closeMeatballMenu() {
 }
 
 function renderMeatballMenu() {
-  const isAdmin = state.currentPlayer && state.currentPlayer.is_admin;
+  const commissioner = is_commissioner();
   const el = document.getElementById('meatball-menu');
   el.innerHTML = `
-    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('settings')">⚙️ Settings</button>
+    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('pick-team')">🎯 Pick My Team</button>
+    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('settings')">⚙️ Scoring Rules</button>
     <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('account')">👤 Account</button>
-    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('league-info')">🏆 My League Info</button>
+    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('league-info')">🏆 League Info</button>
     <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('create-league')">➕ Create a League</button>
-    ${isAdmin ? `
+    ${commissioner ? `
     <div class="meatball-menu-divider"></div>
-    <div class="meatball-menu-admin-label">Admin</div>
-    <button class="meatball-menu-item" onclick="closeMeatballMenu();openScoreModal()">📝 Enter Scores</button>
+    <div class="meatball-menu-admin-label">Commissioner</div>
+    <button class="meatball-menu-item" onclick="closeMeatballMenu();switchTab('episodes');openScoreModal()">📝 Enter Scores</button>
     <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('past-scores')">✏️ Edit Past Scores</button>
     <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('elimination')">💔 Eliminate Queen</button>
+    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('edit-rules')">📐 Edit Scoring Rules</button>
+    <button class="meatball-menu-item" onclick="closeMeatballMenu();renderMeatballSection('season-setup')">🗓️ Season Setup</button>
     ` : ''}
   `;
 }
@@ -98,6 +114,8 @@ function renderMeatballSection(section) {
     case 'past-scores':    renderPastScoresPanel(screen); break;
     case 'elimination':    renderEliminationPanel(screen); break;
     case 'edit-rules':     renderEditRulesPanel(screen); break;
+    case 'pick-team':      window.render_team_picker(screen); break;
+    case 'season-setup':   window.render_season_setup(screen); break;
     default: screen.innerHTML = `<div class="screen-header"><div class="screen-title">Menu</div></div>`;
   }
 }
@@ -108,7 +126,7 @@ function renderSettingsScreen() {
 }
 
 function backToMain() {
-  switchTab(state.activeTab || 'leaderboard');
+  switchTab(state.currentTab || 'leaderboard');
 }
 
 // ── Settings Panel ──────────────────────────────────────────────────────────
@@ -125,7 +143,7 @@ function renderSettingsPanel(screen) {
   screen.innerHTML = `
     <div class="screen-header">
       <button class="back-btn" onclick="backToMain()">←</button>
-      <div class="screen-title">Settings</div>
+      <div class="screen-title">Scoring Rules</div>
     </div>
     <div style="padding:16px">
       <div class="section-label">SCORING RULES</div>
@@ -136,18 +154,16 @@ function renderSettingsPanel(screen) {
         <div style="padding:12px 16px;color:var(--text-sub)">
           ${session ? session.leagueName : 'No league joined'}
         </div>
-        ${session ? `<button class="btn btn-danger" style="width:calc(100% - 32px);margin:0 16px 12px" onclick="leaveLeague()">Leave League</button>` : ''}
+        ${session ? `<button class="btn btn-danger" style="width:calc(100% - 32px);margin:0 16px 12px" onclick="leaveLeague()">${state.preview ? 'Exit preview' : 'Leave League'}</button>` : ''}
       </div>
     </div>`;
 }
 
 function leaveLeague() {
-  if (!confirm('Leave this league? You will need to re-enter the league ID and password.')) return;
+  if (!state.preview && !confirm('Leave this league? You will need to re-enter the league ID and password.')) return;
   localStorage.removeItem('drfl_league_session');
-  state.leagueSession = null;
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-join').classList.add('active');
-  renderLeagueJoin();
+  state.preview = false;
+  show_join_screen();
 }
 
 // ── Account Panel ───────────────────────────────────────────────────────────
@@ -164,18 +180,20 @@ function renderAccountPanel(screen) {
 }
 
 function renderAccountBody() {
-  const player = state.currentPlayer;
-  if (player && player.auth_id) {
+  const player = current_player();
+  const session = window.SB.getSession();
+  if (session) {
     return `
       <div class="card" style="padding:16px;margin-bottom:16px">
-        <div style="font-weight:700;font-size:16px">${player.name}</div>
-        <div style="color:var(--text-sub);margin-top:4px">${player.email || ''}</div>
-        ${player.is_admin ? '<div style="color:var(--pink);font-size:12px;margin-top:4px">Admin</div>' : ''}
+        <div style="font-weight:700;font-size:16px">${player ? player.name : 'Signed in'}</div>
+        <div style="color:var(--text-sub);margin-top:4px">${session.user.email || ''}</div>
+        ${player?.isAdmin ? '<div style="color:var(--pink);font-size:12px;margin-top:4px">Commissioner</div>' : ''}
+        ${player ? '' : '<div style="color:var(--text-sub);font-size:12px;margin-top:8px">Your email is not linked to a player in this league yet.</div>'}
       </div>
       <button class="btn" style="width:100%" onclick="accountSignOut()">Sign Out</button>`;
   }
   return `
-    <p style="color:var(--text-sub);margin:0 0 16px">Sign in to access admin features.</p>
+    <p style="color:var(--text-sub);margin:0 0 16px">Sign in to chat and (if you are the commissioner) enter scores.</p>
     <div id="account-signin-form">
       <input id="account-email-input" class="join-field" type="email" placeholder="Your email address" style="margin-bottom:12px" />
       <button class="btn btn-primary" style="width:100%" onclick="accountRequestMagicLink()">Send Magic Link</button>
@@ -193,7 +211,7 @@ async function accountRequestMagicLink() {
   if (!email) { showToast('Enter your email address'); return; }
   const sb = window.SB.client ? window.SB.client() : null;
   if (!sb) { showToast('Not connected'); return; }
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) { showToast('Error: ' + error.message); return; }
   document.getElementById('account-signin-form').style.display = 'none';
   document.getElementById('account-otp-form').style.display = 'block';
@@ -210,6 +228,8 @@ async function accountVerifyOtp() {
   if (error) { showToast('Invalid code: ' + error.message); return; }
   showToast('Signed in!');
   await window.SB.refreshData();
+  state.viewingPlayer = default_viewing_player();
+  update_app_bar();
   const panel = document.getElementById('account-panel-body');
   if (panel) panel.innerHTML = renderAccountBody();
 }
@@ -222,8 +242,9 @@ function accountBackToEmail() {
 async function accountSignOut() {
   const sb = window.SB.client ? window.SB.client() : null;
   if (sb) await sb.auth.signOut();
-  state.currentPlayer = LEAGUE_PLAYERS.find(p => p.id === 4) || LEAGUE_PLAYERS[0];
+  window.SB.signOut();
   showToast('Signed out');
+  update_app_bar();
   const panel = document.getElementById('account-panel-body');
   if (panel) panel.innerHTML = renderAccountBody();
 }
@@ -232,7 +253,7 @@ async function accountSignOut() {
 
 function renderLeagueInfoPanel(screen) {
   const session = state.leagueSession;
-  const isAdmin = state.currentPlayer && state.currentPlayer.is_admin;
+  const isAdmin = is_commissioner();
   const players = LEAGUE_PLAYERS || [];
   const totalPot = players.reduce((s, p) => s + (p.pot_contribution || 0), 0);
 
@@ -249,7 +270,7 @@ function renderLeagueInfoPanel(screen) {
         ${totalPot > 0 ? `<div style="color:var(--text-sub)">Prize Pot: <strong style="color:var(--pink)">$${totalPot}</strong></div>` : ''}
       </div>
       ${isAdmin ? `
-      <div class="section-label" style="margin-top:20px">ADMIN</div>
+      <div class="section-label" style="margin-top:20px">COMMISSIONER</div>
       <button class="btn" style="width:100%" onclick="renderMeatballSection('edit-rules')">Edit Scoring Rules</button>
       ` : ''}
     </div>`;
@@ -458,58 +479,19 @@ async function saveEditedRules() {
 // ── Past Scores Panel ───────────────────────────────────────────────────────
 
 function renderPastScoresPanel(screen) {
-  const episodes = EPISODES || [];
-  const episodeOptions = episodes.map(e =>
-    `<option value="${e.id}">${e.label || 'Episode ' + e.episode_number}</option>`
-  ).join('');
-
+  const aired = (EPISODES || []).filter(e => e.aired);
   screen.innerHTML = `
     <div class="screen-header">
       <button class="back-btn" onclick="backToMain()">←</button>
       <div class="screen-title">Edit Past Scores</div>
     </div>
     <div style="padding:16px">
-      <div class="section-label">SELECT EPISODE</div>
-      <select id="past-ep-select" class="join-field" style="margin-bottom:12px">
-        ${episodeOptions}
-      </select>
-      <button class="btn btn-primary" style="width:100%" onclick="loadPastEpisodeScores()">Load Scores</button>
-      <div id="past-scores-list" style="margin-top:16px"></div>
+      ${aired.map(e => `
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;margin-bottom:8px">
+          <span style="font-weight:700">${e.title}</span>
+          <button class="btn" style="padding:6px 14px;font-size:13px" onclick="switchTab('episodes');openScoreModal(${e.number})">Edit</button>
+        </div>`).join('') || '<p style="color:var(--text-sub)">No aired episodes yet.</p>'}
     </div>`;
-}
-
-async function loadPastEpisodeScores() {
-  const episodeId = parseInt(document.getElementById('past-ep-select').value);
-  if (!episodeId) return;
-  const sb = window.SB.client ? window.SB.client() : null;
-  if (!sb) { showToast('Not connected'); return; }
-  const { data, error } = await sb.from('player_episode_scores')
-    .select('*').eq('episode_id', episodeId);
-  if (error) { showToast('Error loading scores'); return; }
-  const list = document.getElementById('past-scores-list');
-  if (!data || !data.length) {
-    list.innerHTML = '<p style="color:var(--text-sub)">No scores found for this episode.</p>';
-    return;
-  }
-  // Group by queen
-  const queens = SHOW_QUEENS || [];
-  const scoresByQueen = {};
-  data.forEach(row => {
-    if (!scoresByQueen[row.queen_id]) scoresByQueen[row.queen_id] = {};
-    scoresByQueen[row.queen_id][row.code] = row.count;
-  });
-  list.innerHTML = queens.filter(q => scoresByQueen[q.id]).map(q => {
-    const scores = scoresByQueen[q.id];
-    const chips = Object.entries(scores).map(([code, count]) => {
-      const rule = SCORING_RULES[code];
-      const label = rule ? (rule.shortLabel || rule.label) : code;
-      return `<span class="code-chip">${label}×${count}</span>`;
-    }).join(' ');
-    return `<div class="card" style="padding:12px 16px;margin-bottom:8px">
-      <div style="font-weight:700">${q.name}</div>
-      <div style="margin-top:6px">${chips}</div>
-    </div>`;
-  }).join('');
 }
 
 // ── Elimination Panel ───────────────────────────────────────────────────────
@@ -533,11 +515,27 @@ function renderEliminationPanel(screen) {
 
 async function eliminateQueen(queenId) {
   if (!confirm('Eliminate this queen?')) return;
-  const sb = window.SB.client ? window.SB.client() : null;
-  if (!sb) { showToast('Not connected'); return; }
-  const { error } = await sb.from('queens').update({ eliminated: true }).eq('id', queenId);
-  if (error) { showToast('Error: ' + error.message); return; }
+  if (window.SUPABASE_CONFIG?.url) {
+    const res = await window.SB.eliminateQueen(queenId, SEASON_CONFIG.airedEpisodes);
+    if (!res || res.error) { showToast('Error: ' + (res?.error?.message || 'not allowed')); return; }
+    await window.SB.refreshData();
+  } else {
+    const q = SHOW_QUEENS.find(x => x.id === queenId);
+    if (q) { q.eliminated = true; q.eliminatedEp = SEASON_CONFIG.airedEpisodes; }
+  }
+  state.queens = SHOW_QUEENS.map(q => ({ ...q }));
   showToast('Queen eliminated');
-  await window.SB.refreshData();
   renderMeatballSection('elimination');
 }
+
+
+const render_my_team_base = renderMyTeam;
+renderMyTeam = function () {
+  render_my_team_base();
+  const status = typeof my_team_status === 'function' ? my_team_status() : null;
+  const host = document.getElementById('screen-myteam');
+  if (!host || !['needs_team', 'no_profile', 'signed_out'].includes(status) || state.preview) return;
+  const label = status === 'signed_out' ? 'Sign in to pick your team' : 'Pick your team';
+  const target = status === 'signed_out' ? 'account' : 'pick-team';
+  host.insertAdjacentHTML('afterbegin', `<button class="btn btn-primary" style="width:calc(100% - 32px);margin:12px 16px 0" onclick="renderMeatballSection('${target}')">🎯 ${label}</button>`);
+};

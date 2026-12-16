@@ -5,7 +5,7 @@
 // ── App State ─────────────────────────────────────────────────
 let state = {
   currentTab:     'leaderboard',
-  viewingPlayer:  4,        // default: Jill (the app owner)
+  viewingPlayer:  null,     // player whose team is shown on My Team; defaults to the signed-in player
   expandedEp:     null,
   adminModal:     false,
   teamsFilter:    null,     // queen ID to filter teams by, or null for all
@@ -14,7 +14,28 @@ let state = {
   queens: [],  // populated in init() after data loads
   leagueSession:  null,     // { leagueId, seasonId, leagueName } once joined
   showMeatball:   false,    // meatball menu open state
+  preview:        false,    // read-only preview of the league (no sign-in)
 };
+
+function current_player() {
+  return window.SB?.getCurrentPlayer() || null;
+}
+
+function is_commissioner() {
+  if (state.preview) return false;
+  if (!window.SUPABASE_CONFIG?.url) return true;
+  return !!current_player()?.isAdmin;
+}
+
+function default_viewing_player() {
+  const me = current_player();
+  if (me) return me.id;
+  return getRankedPlayers()[0]?.id ?? null;
+}
+
+function is_rule_seasonal(rule) {
+  return !!(rule.is_seasonal || rule.seasonal);
+}
 
 // ── Core Helpers ──────────────────────────────────────────────
 
@@ -160,7 +181,10 @@ function renderLeaderboard() {
 
 // ── Screen: My Team ───────────────────────────────────────────
 function renderMyTeam() {
-  const player = LEAGUE_PLAYERS.find(p => p.id === state.viewingPlayer);
+  const player = LEAGUE_PLAYERS.find(p => p.id === state.viewingPlayer) || LEAGUE_PLAYERS[0];
+  if (!player) { document.getElementById('screen-myteam').innerHTML = ''; return; }
+  const me     = current_player();
+  const is_me  = !!me && me.id === player.id;
   const total  = playerTotal(player);
   const rank   = getPlayerRank(player.id);
   const ranked = getRankedPlayers();
@@ -182,7 +206,7 @@ function renderMyTeam() {
           <div class="queen-status ${elim ? 'out' : 'active'}">
             ${elim ? `❌ Eliminated Ep ${queen.eliminatedEp}` : '✅ Still competing'}
           </div>
-          ${isWinner ? '<div class="queen-crown">👑 Your winner pick</div>' : ''}
+          ${isWinner ? `<div class="queen-crown">👑 ${is_me ? 'Your' : 'Their'} winner pick</div>` : ''}
         </div>
         <div class="queen-pts">${qTotal > 0 ? '+' : ''}${qTotal}</div>
       </div>
@@ -227,8 +251,9 @@ function renderMyTeam() {
 
   document.getElementById('screen-myteam').innerHTML = `
     <div class="team-player-header">
-      <div class="header-sub" style="margin-bottom:4px">Viewing as</div>
+      <div class="header-sub" style="margin-bottom:4px">${is_me ? 'Your team' : 'Team'}</div>
       <div class="header-title">${player.name}</div>
+      ${me && !is_me ? `<button class="link-btn" onclick="selectPlayer(${me.id}); renderMyTeam()">← Back to my team</button>` : ''}
       <div class="team-total-row" style="margin-top:12px">
         <div>
           <div class="team-total-label">Total Points</div>
@@ -242,7 +267,7 @@ function renderMyTeam() {
       </div>
     </div>
 
-    <div class="section-label">YOUR TEAM OF 5 QUEENS</div>
+    <div class="section-label">${is_me ? 'YOUR' : 'THEIR'} TEAM OF 5 QUEENS</div>
     ${queensHtml}
 
     <div class="section-label">EPISODE BREAKDOWN</div>
@@ -327,7 +352,7 @@ function renderEpisodes() {
 
     const detailHtml = ep.aired ? `
       <div class="ep-detail ${state.expandedEp === ep.number ? 'open' : ''}" id="ep-detail-${ep.number}">
-        <div class="ep-summary">${ep.summary}</div>
+        ${ep.summary ? `<div class="ep-summary">${ep.summary}</div>` : ''}
         <div class="section-label" style="padding:8px 0 6px">QUEEN SCORES THIS EPISODE</div>
         ${queenScores.filter(q => (q.episodePoints[ep.number] || 0) !== 0).map(q => {
           const pts    = q.episodePoints[ep.number] || 0;
@@ -344,6 +369,7 @@ function renderEpisodes() {
             </div>
           `;
         }).join('')}
+        ${is_commissioner() ? `<button class="btn ep-edit-btn" onclick="event.stopPropagation(); openScoreModal(${ep.number})">✏️ Edit Ep ${ep.number} scores</button>` : ''}
       </div>
     ` : '';
 
@@ -368,6 +394,8 @@ function renderEpisodes() {
       <div class="header-title">📺 Episodes</div>
       <div class="header-sub">Tap a card to see queen scores</div>
     </div>
+    ${is_commissioner() && SEASON_CONFIG.airedEpisodes < SEASON_CONFIG.totalEpisodes
+      ? `<button class="btn btn-primary cm-btn" onclick="openScoreModal()">📝 Enter Ep ${SEASON_CONFIG.airedEpisodes + 1} scores</button>` : ''}
     <div style="margin-top:8px;margin-bottom:16px">${episodesHtml}</div>
   `;
 }
@@ -375,7 +403,7 @@ function renderEpisodes() {
 // ── Screen: Teams ─────────────────────────────────────────────
 function renderTeams() {
   const ranked   = getRankedPlayers();
-  const myPlayer = LEAGUE_PLAYERS.find(p => p.id === state.viewingPlayer);
+  const my_id    = current_player()?.id ?? null;
   const filter   = state.teamsFilter;
   const activeQueens = state.queens.filter(q => !q.eliminated);
 
@@ -405,7 +433,7 @@ function renderTeams() {
 
   const playerCards = displayed.map((p, i) => {
     const rank   = ranked.findIndex(r => r.id === p.id) + 1;
-    const isMe   = p.id === state.viewingPlayer;
+    const isMe   = p.id === my_id;
     const medal  = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
 
     const queenDots = p.team.map(qid => {
@@ -448,7 +476,7 @@ function renderTeams() {
   document.getElementById('screen-teams').innerHTML = `
     <div class="screen-header">
       <div class="header-title">👥 All Teams</div>
-      <div class="header-sub">Tap a player to see their full breakdown · ★ = you</div>
+      <div class="header-sub">Tap a player to see their full breakdown${my_id ? ' · ★ = you' : ''}</div>
     </div>
     ${filterChips}
     <div class="section-label">${filterLabel.toUpperCase()}</div>
@@ -465,7 +493,7 @@ function setTeamsFilter(queenId) {
 // ── Score Entry Modal ─────────────────────────────────────────
 function renderScoreModal() {
   const nextEp    = SEASON_CONFIG.airedEpisodes + 1;
-  const queenPool = state.editingEpisode ? state.queens : getActiveQueens();
+  const queenPool = [...(state.editingEpisode ? state.queens : getActiveQueens())];
 
   // Ensure pendingCodes initialized for all queens in pool
   queenPool.forEach(q => {
@@ -533,8 +561,8 @@ function renderCodeButtons(queenId) {
   const codes = state.pendingCodes[queenId];
   if (!codes) return '';
 
-  const episodeCodes  = Object.entries(SCORING_RULES).filter(([,r]) => !r.is_seasonal).map(([c]) => c);
-  const seasonalCodes = Object.entries(SCORING_RULES).filter(([,r]) => r.is_seasonal).map(([c]) => c);
+  const episodeCodes  = Object.entries(SCORING_RULES).filter(([,r]) => !is_rule_seasonal(r)).map(([c]) => c);
+  const seasonalCodes = Object.entries(SCORING_RULES).filter(([,r]) => is_rule_seasonal(r)).map(([c]) => c);
 
   const makeBtn = (code, extraClass = '') => {
     const rule  = SCORING_RULES[code];
@@ -741,8 +769,18 @@ function renderScreen(tab) {
     case 'myteam':      renderMyTeam();      break;
     case 'teams':       renderTeams();       break;
     case 'episodes':    renderEpisodes();    break;
+    case 'outlook':     render_outlook_tab(); break;
     // 'chat' is handled by chat.js which patches renderScreen
     // 'settings' is handled by meatball.js which patches renderScreen
+  }
+}
+
+function render_outlook_tab() {
+  const el = document.getElementById('screen-outlook');
+  if (el && typeof window.render_outlook === 'function') {
+    window.render_outlook(el);
+  } else if (el) {
+    el.innerHTML = '<div class="screen-header"><div class="header-title">🔮 Outlook</div><div class="header-sub">Coming soon</div></div>';
   }
 }
 
@@ -752,8 +790,6 @@ function renderAll() {
 
 function selectPlayer(id) {
   state.viewingPlayer = id;
-  const sel = document.getElementById('player-select');
-  if (sel) sel.value = id;
 }
 
 function toggleEpisode(num) {
@@ -761,169 +797,76 @@ function toggleEpisode(num) {
   renderEpisodes();
 }
 
-// ── Auth Helpers ──────────────────────────────────────────────
-async function adminRequestMagicLink() {
-  const email = document.getElementById('admin-email-input')?.value?.trim();
-  if (!email) { showToast('Enter your email first'); return; }
-
-  const { error } = await window.SB.signInWithEmail(email);
-  if (error) { showToast(`❌ ${error.message}`); return; }
-
-  // Switch card to waiting state — offer both code entry (for PWA) and link tap (for browser)
-  const card = document.querySelector('.admin-login-card');
-  if (card) card.innerHTML = `
-    <div class="login-icon">✉️</div>
-    <div class="login-heading">Check your email</div>
-    <div class="login-sub">
-      Sent to <strong style="color:var(--text)">${email}</strong>.<br><br>
-      Enter the <strong>6-digit code</strong> from the email:
-    </div>
-    <input type="number" id="otp-code-input" class="login-email-input"
-           placeholder="123456" maxlength="6" inputmode="numeric"
-           style="font-size:28px;letter-spacing:6px;text-align:center" />
-    <button class="admin-action-btn" style="margin-top:12px" onclick="adminVerifyCode('${email}')">
-      <span class="btn-icon">✓</span>
-      <div><div>Verify Code</div><div class="btn-sub">Type the 6 digits from your email</div></div>
-    </button>
-    <div class="login-sub" style="margin-top:16px;color:var(--text-sub)">
-      Or tap the magic link in your email and use the app in your browser.
-    </div>
-    <button class="admin-secondary-btn" style="margin-top:8px" onclick="renderMeatballSection('account')">
-      Try a different email
-    </button>
-  `;
-}
-
-async function adminVerifyCode(email) {
-  const token = document.getElementById('otp-code-input')?.value?.trim();
-  if (!token) { showToast('Enter the code from your email'); return; }
-  const btn = document.querySelector('.admin-login-card .admin-action-btn');
-  if (btn) btn.textContent = 'Verifying…';
-  const { error } = await window.SB.verifyOtpCode(email, token);
-  if (!error) {
-    state.queens = SHOW_QUEENS.map(q => ({ ...q }));
-    const me = window.SB.getCurrentPlayer();
-    if (me) state.viewingPlayer = me.id;
-    renderAll();
-  } else {
-    showToast(`❌ ${error.message || 'Invalid or expired code — try sending a new one'}`);
-    if (btn) btn.innerHTML = '<span class="btn-icon">✓</span><div><div>Verify Code</div><div class="btn-sub">Type the 6 digits from your email</div></div>';
-  }
-}
-
-async function adminCheckSession() {
-  const btn = document.querySelector('.admin-login-card .admin-action-btn');
-  if (btn) btn.textContent = 'Checking…';
-  const session = await window.SB.recheckSession();
-  if (session) {
-    state.queens = SHOW_QUEENS.map(q => ({ ...q }));
-    const me = window.SB.getCurrentPlayer();
-    if (me) state.viewingPlayer = me.id;
-    renderAll();
-  } else {
-    showToast('Not found yet — make sure you tapped the link in your email first.');
-    if (btn) btn.innerHTML = '<span class="btn-icon">✓</span><div><div>I\'ve tapped the link</div><div class="btn-sub">Tap to sign in</div></div>';
-  }
-}
-
-async function adminSignOut() {
-  await window.SB?.signOut();
-  showToast('Signed out');
-  renderAll();
-}
-
 // Called by supabase-client.js when real-time data changes arrive
 window.onSupabaseUpdate = () => {
+  if (!state.leagueSession) return;
   state.queens = SHOW_QUEENS.map(q => ({ ...q }));
-  renderAll();
+  if (!LEAGUE_PLAYERS.some(p => p.id === state.viewingPlayer)) state.viewingPlayer = default_viewing_player();
+  update_app_bar();
+  if (state.currentTab && document.getElementById(`screen-${state.currentTab}`)?.classList.contains('active')) renderAll();
 };
 
-// ── Tab Setup (callable after joining a league) ───────────────
-function setupTabListeners() {
-  // Player selector
-  const sel = document.getElementById('player-select');
-  if (sel) {
-    sel.innerHTML = '';
-    LEAGUE_PLAYERS.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.name;
-      sel.appendChild(opt);
-    });
-    sel.value = state.viewingPlayer;
-    sel.onchange = () => {
-      state.viewingPlayer = +sel.value;
-      if (state.currentTab === 'myteam') renderMyTeam();
-    };
-  }
+// ── Shell ─────────────────────────────────────────────────────
+function update_app_bar() {
+  const title = document.getElementById('app-bar-title');
+  const badge = document.getElementById('app-bar-badge');
+  if (title) title.textContent = state.leagueSession?.leagueName || 'Drag Race Fantasy';
+  if (badge) badge.textContent = state.preview ? 'Preview' : is_commissioner() && window.SUPABASE_CONFIG?.url ? 'Commissioner' : '';
+}
 
-  // Tab buttons
+function setupTabListeners() {
   document.querySelectorAll('.tab').forEach(btn => {
     btn.onclick = () => switchTab(btn.dataset.tab);
   });
 }
 
+function show_join_screen() {
+  state.leagueSession = null;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-join').classList.add('active');
+  document.querySelector('.tab-bar').style.display = 'none';
+  update_app_bar();
+  if (typeof renderLeagueJoin === 'function') renderLeagueJoin();
+}
+
+function enter_app() {
+  state.queens = SHOW_QUEENS.map(q => ({ ...q }));
+  state.viewingPlayer = default_viewing_player();
+  document.querySelector('.tab-bar').style.display = '';
+  document.getElementById('screen-join').classList.remove('active');
+  setupTabListeners();
+  update_app_bar();
+  switchTab('leaderboard');
+}
+
 // ── Boot ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
-  function _showBootError(err) {
-    document.body.innerHTML = `<div style="color:#fff;background:#1a0010;padding:24px;font-family:monospace;font-size:13px;white-space:pre-wrap;position:fixed;inset:0;overflow:auto;z-index:9999">BOOT ERROR:\n${err?.stack || err}</div>`;
-  }
-  try {
-
-  // Register service worker for PWA
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(err => {
-      console.warn('SW registration failed:', err);
-    });
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err));
   }
 
-  // Load data from Supabase (or fall back to static data.js)
   await window.SB.init();
 
-  const sbConfigured = !!(window.SUPABASE_CONFIG?.url);
-  // DEBUG: show saved session state visibly
-  const _dbgSaved = localStorage.getItem('drfl_league_session');
-  document.title = _dbgSaved ? 'HAS SESSION' : 'NO SESSION';
-
-  if (sbConfigured) {
-    // Check for a saved league session in localStorage
-    const saved = localStorage.getItem('drfl_league_session');
-    if (saved) {
-      try {
-        const session = JSON.parse(saved);
-        state.leagueSession = session;
-        window.SB.setLeague(session.leagueId, session.seasonId);
-        await window.SB.refreshData();
-      } catch (e) {
-        console.warn('[Boot] Failed to restore league session', e);
-        localStorage.removeItem('drfl_league_session');
-        state.leagueSession = null;
-      }
-    }
-
-    if (!state.leagueSession) {
-      // Show the join screen — meatball.js will handle the rest after joining
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById('screen-join').classList.add('active');
-      document.querySelector('.tab-bar').style.display = 'none';
-      if (typeof renderLeagueJoin === 'function') renderLeagueJoin();
-      return;
-    }
-  } else {
-    // Demo mode — use a synthetic leagueSession so the app continues normally
+  if (!window.SUPABASE_CONFIG?.url) {
     state.leagueSession = { leagueId: 1, seasonId: 1, leagueName: 'Demo League' };
+    enter_app();
+    return;
   }
 
-  // Initialize queens from whichever data source was used
-  state.queens = SHOW_QUEENS.map(q => ({ ...q }));
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem('drfl_league_session') || 'null');
+  } catch (e) {
+    localStorage.removeItem('drfl_league_session');
+  }
 
-  // If logged in, set viewingPlayer to the current user
-  const me = window.SB.getCurrentPlayer();
-  if (me) state.viewingPlayer = me.id;
-
-  setupTabListeners();
-  renderAll();
-
-  } catch(err) { _showBootError(err); }
+  if (saved?.leagueId) {
+    state.leagueSession = saved;
+    state.preview = !!saved.preview;
+    window.SB.setLeague(saved.leagueId, saved.seasonId);
+    await window.SB.refreshData();
+    enter_app();
+  } else {
+    show_join_screen();
+  }
 });
-

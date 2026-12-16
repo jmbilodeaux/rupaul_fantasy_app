@@ -13,7 +13,7 @@ window.SB = (() => {
       _sb = window.supabase.createClient(
         window.SUPABASE_CONFIG.url,
         window.SUPABASE_CONFIG.anonKey,
-        { auth: { flowType: 'implicit' } }
+        { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
       );
     }
     return _sb;
@@ -282,18 +282,26 @@ window.SB = (() => {
     };
   }
 
+  async function getFirstLeague() {
+    const sb = clientFn();
+    if (!sb) return { data: null, error: { message: 'Supabase not configured' } };
+    const { data, error } = await sb.from('leagues').select('id,season_id,name').order('id').limit(1);
+    return { data: data && data[0] ? data[0] : null, error };
+  }
+
   async function createLeague(name, joinCode, password, rules) {
     const sb = clientFn();
     if (!sb || !_session) return { error: { message: 'Not authenticated' } };
-    // Create the league
-    const { data: league, error: leagueErr } = await sb.from('leagues').insert({
-      season_id: _seasonId,
-      name,
-      join_code: joinCode,
-      password_hash: password, // server side hashing via trigger or RLS function recommended
-      created_by: _session.user.id,
-    }).select().single();
+    const { error: profile_err } = await sb.rpc('ensure_player', { p_display_name: null });
+    if (profile_err) return { error: profile_err };
+    const { data: created, error: leagueErr } = await sb.rpc('create_league', {
+      p_name: name,
+      p_join_code: joinCode,
+      p_password: password,
+      p_season_id: _seasonId,
+    });
     if (leagueErr) return { error: leagueErr };
+    const league = { id: created[0].league_id, season_id: created[0].season_id, name: created[0].league_name };
     // Insert custom rules if provided
     if (rules && rules.length) {
       const ruleRows = rules.map(r => ({
@@ -353,7 +361,7 @@ window.SB = (() => {
   return {
     init, refreshData, recheckSession, getSession, getCurrentPlayer,
     signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
-    setLeague, verifyLeague, createLeague, updateLeagueRules, getLeagueRules,
+    setLeague, verifyLeague, getFirstLeague, createLeague, updateLeagueRules, getLeagueRules,
     client: clientFn,
   };
 })();

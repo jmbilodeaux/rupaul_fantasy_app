@@ -1,0 +1,5 @@
+.DS_Store
+supabase/.temp/
+.pixi/
+__pycache__/
+*.py[cod]

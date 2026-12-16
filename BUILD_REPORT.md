@@ -1,0 +1,54 @@
+# Build report — 2026-12-16
+
+## Done
+- Removed fake iPhone frame, prototype sidebar, "Viewing As" switcher; now a responsive app (desktop column / phone full-screen)
+- No Admin tab; commissioner tools moved to Episodes (Enter / Edit scores) and the ⋮ menu
+- Added Outlook tab (🔮): podium targets, gap, need/ep, max possible, seeded simulation (1st/2nd/3rd/top-3 %), bracket, queen needs
+- Added read-only "Preview league" on join screen
+- Tabs: Board, My Team, Teams, Episodes, Outlook, Chat
+- New square PWA icons (192, 512, maskable, apple-touch); manifest updated
+- Service worker: network-first, versioned cache (v10), forced reload loop removed
+- Wrote `supabase/migrations/00005_security_hardening.sql` (not yet run)
+
+## Round 2
+- Outlook redesigned: SVG projected bracket (top 8, QF/semis/final/3rd place, head-to-head %) + podium needs merged into Your Queens (+N and ≈N/ep per queen for 1st/2nd/3rd)
+- Chat now shares the main Supabase client (second client rotated refresh tokens and could log users out); persistSession/autoRefresh set explicitly; SW cache v11
+- Added `.github/workflows/pages.yml` (deploys `demo/` to GitHub Pages on push to main); not pushed
+- Open: scoresheet vs app totals differ for Jordan/Evan (208 vs 199), Mikayla (185 vs 176), Mere (180 vs 176)
+- Open: repo is public (global standard says private); Pages on private needs paid plan
+
+## Round 3
+- Season setup wizard (commissioner): cast with autocomplete + paste, scoring rules prefilled from the template, review, create; edit-current-season; lock teams (migration 00007)
+- Pick My Team: each player picks 5 queens + winner once via RPC, locked for non-admins, duplicate teams blocked, claim-your-name flow for seeded players (migration 00006)
+- create_league / ensure_player wired to the 00005 RPCs; email sign-in now creates accounts for new friends
+- Edge function `post-episode-scores` writes the player id into `entered_by`
+- Menu: Pick My Team, Season Setup; My Team banner prompts picking; SW cache v12
+- Owner steps: run 00006 then 00007; link own player row as admin; redeploy edge function; enable Pages; add Pages URL to Supabase Auth redirects
+
+## Bugs fixed
+- `#screen-chat {display:flex}` overrode tab hiding and covered every screen (blank app)
+- Debug title (`HAS SESSION`/`NO SESSION`), boot error screen, duplicate static join form
+- Non-square logo declared as 512x512
+- `state.currentPlayer` never set, so admin checks never matched
+- Eliminate Queen wrote to nonexistent `queens` table
+- Edit Past Scores read nonexistent fields / table
+- `seasonal` vs `is_seasonal` field mismatch broke season-end bonus grouping
+- Leave League left tab bar visible; `backToMain` read missing `state.activeTab`
+- Queen initials dots clipped into ovals
+
+## Security findings (Supabase)
+- HIGH: anon could read `leagues.join_code` and `password_hash`
+- HIGH: `create_league` stored plaintext password and violated an FK
+- HIGH: `compute_episode_scores` callable by anon, missing `league_id`
+- MED: nothing creates `players` rows; seed players have null `auth_id`
+- MED: edge function writes auth UUID into `entered_by` (FK to players)
+- MED: chat readable by anyone; weak policy checks
+
+## Still open
+- Run 00005 in the Supabase SQL editor, then set a league password and link your player row (`auth_id`, `is_admin`)
+- After 00005: client must use RPCs `league_public`, `create_league`, `ensure_player` (supabase-client.js, meatball.js)
+- Edge function `post-episode-scores`: set `entered_by` to the players row id; redeploy
+- Chat hardcodes `season_id` 1; second Supabase client causes a GoTrue warning; realtime subscribes to `player_episode_scores`
+- Untested: join with password, magic-link sign-in, real score posting, PWA install, true 390px phone width, offline fallback
+- Hosting: not set up; pick a static host and domain, then add the URL to Supabase Auth redirect list
+- All changes uncommitted

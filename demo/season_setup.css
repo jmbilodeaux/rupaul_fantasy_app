@@ -1,0 +1,47 @@
+.season_setup { padding-bottom: 96px; color: var(--text); }
+.season_setup .ss_body { padding: 12px 16px; }
+.season_setup .ss_card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+.season_setup .ss_label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pink); margin: 8px 0 6px; display: block; }
+.season_setup .ss_card > .ss_label:first-child { margin-top: 0; }
+.season_setup .ss_hint { font-size: 12px; color: var(--text-sub); margin-bottom: 8px; }
+.season_setup .ss_input { width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.06); border: 1px solid var(--card-border); border-radius: 10px; color: var(--text); padding: 10px 12px; font-size: 16px; font-family: inherit; }
+.season_setup .ss_input:focus { outline: none; border-color: var(--pink); }
+.season_setup .ss_short { width: 110px; }
+.season_setup .ss_row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.season_setup .ss_row .btn { flex: 1; min-width: 0; }
+.season_setup .ss_wide { width: 100%; margin-top: 10px; }
+.season_setup .ss_steps { display: flex; gap: 6px; margin-bottom: 12px; }
+.season_setup .ss_step { flex: 1; text-align: center; font-size: 12px; color: var(--text-sub); padding: 8px 0; border-radius: 10px; background: var(--card); border: 1px solid var(--card-border); }
+.season_setup .ss_step span { display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 50%; background: var(--text-dim); margin-right: 6px; font-size: 11px; }
+.season_setup .ss_step.ss_on { color: var(--text); border-color: var(--pink); }
+.season_setup .ss_step.ss_on span { background: linear-gradient(135deg, var(--pink), var(--purple)); }
+.season_setup .ss_step.ss_past span { background: var(--green); color: #000; }
+.season_setup .ss_error { background: rgba(255,59,48,0.14); border: 1px solid var(--red); color: #ff8a82; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.season_setup .ss_queen { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--card-border); }
+.season_setup .ss_dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.season_setup .ss_qname { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.season_setup .ss_icon { background: rgba(255,255,255,0.06); border: 1px solid var(--card-border); color: var(--text); border-radius: 8px; width: 34px; height: 34px; font-size: 14px; cursor: pointer; flex: none; }
+.season_setup .ss_icon:disabled { opacity: 0.3; }
+.season_setup .ss_del { color: #ff6b81; }
+.season_setup .ss_paste { margin-top: 10px; }
+.season_setup .ss_paste summary { color: var(--text-sub); font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+.season_setup .ss_rule { border-top: 1px solid var(--card-border); padding: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.season_setup .ss_rule .ss_row { margin-top: 0; flex-wrap: nowrap; }
+.season_setup .ss_code { width: 52px; flex: none; text-align: center; text-transform: uppercase; font-weight: 800; }
+.season_setup .ss_pts { width: 84px; flex: none; }
+.season_setup .ss_emoji { width: 64px; flex: none; text-align: center; }
+.season_setup .ss_checks { gap: 14px; flex-wrap: wrap !important; font-size: 12px; color: var(--text-sub); }
+.season_setup .ss_checks label, .season_setup .ss_check { display: flex; align-items: center; gap: 6px; }
+.season_setup .ss_check { font-size: 13px; color: var(--text-sub); margin-bottom: 12px; }
+.season_setup .ss_rev_row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-top: 1px solid var(--card-border); }
+.season_setup .ss_pos { color: var(--green); }
+.season_setup .ss_neg { color: var(--red); }
+.season_setup .ss_chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.season_setup .ss_chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.07); }
+.season_setup .ss_chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.season_setup .ss_foot { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 12px 0; background: linear-gradient(transparent, var(--bg) 30%); }
+.season_setup .ss_foot .btn { flex: 1; padding: 12px; }
+.season_setup .ss_done { text-align: center; }
+.season_setup .ss_done .btn { width: 100%; margin-top: 10px; }
+.season_setup .ss_big { font-size: 40px; }
+.season_setup .ss_next { text-align: left; font-size: 14px; color: var(--text-sub); padding-left: 20px; line-height: 1.6; }

@@ -1,58 +1,53 @@
-// sw.js — Service Worker for Drag Race Fantasy League PWA
-const CACHE = 'drag-race-v8';
-const STATIC = [
+const cache_name = 'drag-race-v12';
+const precache = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './chat.js',
   './meatball.js',
+  './outlook.js',
+  './outlook.css',
+  './team_picker.js',
+  './team_picker.css',
+  './season_setup.js',
+  './season_setup.css',
   './data.js',
   './config.js',
   './supabase-client.js',
   './manifest.json',
-  './app-logo.png',
+  './icons/icon-192.png',
 ];
 
-// Cache static assets on install
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(STATIC)).then(() => self.skipWaiting())
+    caches.open(cache_name)
+      .then(c => Promise.all(precache.map(u => c.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
   );
 });
 
-// Remove old caches on activate, then force-reload all open tabs
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== cache_name).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: 'window' }))
-      .then(clients => clients.forEach(c => c.navigate(c.url)))
   );
 });
 
-// Fetch strategy:
-// - Static assets (same origin, not /functions/): cache first, network fallback
-// - Supabase API calls (/functions/ or supabase.co): network only
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  const isSupabase = url.hostname.includes('supabase.co') || url.pathname.includes('/functions/');
-
-  if (isSupabase || e.request.method !== 'GET') {
-    // Network only for API calls
-    e.respondWith(fetch(e.request));
-    return;
-  }
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
-      // Cache successful same-origin GET responses
-      if (res.ok && url.origin === self.location.origin) {
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
-      }
-      return res;
-    }))
+    fetch(e.request)
+      .then(res => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(cache_name).then(c => c.put(e.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
   );
 });

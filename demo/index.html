@@ -2,139 +2,65 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Drag Race Fantasy League</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="DragFantasy" />
-  <meta name="theme-color" content="#FF1493" />
+  <meta name="theme-color" content="#0a0a0a" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="app-logo.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="outlook.css" />
+  <link rel="stylesheet" href="team_picker.css" />
+  <link rel="stylesheet" href="season_setup.css" />
 </head>
 <body>
+  <div class="app">
+    <header class="app-bar">
+      <button class="meatball-btn" aria-label="Menu" onclick="toggleMeatballMenu()">&#8942;</button>
+      <div class="app-bar-title" id="app-bar-title">Drag Race Fantasy</div>
+      <div class="app-bar-badge" id="app-bar-badge"></div>
+    </header>
 
-  <!-- ── Sidebar ──────────────────────────────────────────── -->
-  <aside class="sidebar">
-    <h1>👑 Drag Race<br>Fantasy League</h1>
-    <p class="tagline">Interactive UX Prototype · v0.2</p>
+    <div id="meatball-backdrop" class="meatball-backdrop" onclick="closeMeatballMenu()"></div>
+    <div id="meatball-menu" class="meatball-menu-panel"></div>
 
-    <div class="sidebar-card player-switcher">
-      <h3>Viewing As (My Team)</h3>
-      <label>Switch to see any player's team view:</label>
-      <select id="player-select"></select>
-      <div style="margin-top:8px;font-size:11px;color:rgba(52,199,89,0.8)">
-        ✓ Real names + teams loaded from the spreadsheet.
-      </div>
-    </div>
+    <main class="screen-wrap">
+      <div class="screen" id="screen-join"></div>
+      <div class="screen" id="screen-settings"></div>
+      <div class="screen active" id="screen-leaderboard"></div>
+      <div class="screen" id="screen-myteam"></div>
+      <div class="screen" id="screen-teams"></div>
+      <div class="screen" id="screen-queens"></div>
+      <div class="screen" id="screen-episodes"></div>
+      <div class="screen" id="screen-outlook"></div>
+      <div class="screen" id="screen-chat"></div>
+    </main>
 
-    <div class="sidebar-card">
-      <h3>How Scoring Works</h3>
-      <p>
-        Admin enters codes per <strong>queen</strong> each episode.<br><br>
-        Each player's score = <strong>sum of their 5 queens' points</strong>.<br><br>
-        <strong>E & C accumulate</strong> — tap multiple times.<br>
-        All other codes are once per queen per episode.
-      </p>
-    </div>
-
-    <div class="sidebar-card">
-      <h3>Try These Flows</h3>
-      <p>
-        1. <strong>Board</strong> — tap a player row → jumps to their My Team.<br><br>
-        2. <strong>My Team</strong> — switch "Viewing As" above, see 5-queen breakdown.<br><br>
-        3. <strong>Teams</strong> — see all 20 teams at once. Tap a queen's name to filter — shows only players who drafted her.<br><br>
-        4. <strong>Queens</strong> — cast list sorted by points earned.<br><br>
-        5. <strong>Admin → Ep 9</strong> — enter codes per queen (E/C accumulate), H–K for season-end bonuses. Watch the preview update live, then post.
-      </p>
-    </div>
-
-    <div class="sidebar-card">
-      <h3>Quick Reference</h3>
-      <div class="legend-row"><div class="legend-code">D</div><div class="legend-text">Maxi win</div><div class="legend-pts">+10</div></div>
-      <div class="legend-row"><div class="legend-code">A</div><div class="legend-text">Mini win</div><div class="legend-pts">+5</div></div>
-      <div class="legend-row"><div class="legend-code">B</div><div class="legend-text">Safe / Lipsync win</div><div class="legend-pts">+3</div></div>
-      <div class="legend-row"><div class="legend-code">C</div><div class="legend-text">Wig/reveal <em>(accumulates)</em></div><div class="legend-pts">+2×</div></div>
-      <div class="legend-row"><div class="legend-code">E</div><div class="legend-text">Ru laugh / bestie <em>(accumulates)</em></div><div class="legend-pts">+1×</div></div>
-      <div class="legend-row"><div class="legend-code" style="background:linear-gradient(135deg,#555,#333)">G</div><div class="legend-text">Feuding</div><div class="legend-pts" style="color:#FF3B30">−1</div></div>
-      <div class="legend-row"><div class="legend-code" style="background:linear-gradient(135deg,#555,#333)">F</div><div class="legend-text">Nip slip / wig loss</div><div class="legend-pts" style="color:#FF3B30">−2</div></div>
-      <div class="legend-row"><div class="legend-code" style="background:linear-gradient(135deg,#cc8800,#996600);color:#000">H</div><div class="legend-text">You picked the winner</div><div class="legend-pts" style="color:#FFD700">+50</div></div>
-      <div class="legend-row"><div class="legend-code" style="background:linear-gradient(135deg,#cc8800,#996600);color:#000">I</div><div class="legend-text">Winner on your team</div><div class="legend-pts" style="color:#FFD700">+30</div></div>
-      <div class="legend-row"><div class="legend-code" style="background:linear-gradient(135deg,#cc8800,#996600);color:#000">J</div><div class="legend-text">Miss Congeniality</div><div class="legend-pts" style="color:#FFD700">+25</div></div>
-      <div class="legend-row"><div class="legend-code" style="background:linear-gradient(135deg,#cc8800,#996600);color:#000">K</div><div class="legend-text">Makes the finale</div><div class="legend-pts" style="color:#FFD700">+20</div></div>
-    </div>
-  </aside>
-
-  <!-- ── iPhone Frame ──────────────────────────────────────── -->
-  <div class="phone-wrap">
-    <div class="phone">
-      <div class="dynamic-island"></div>
-
-      <div class="status-bar" style="position:relative">
-        <button class="meatball-btn" onclick="toggleMeatballMenu()">⋮</button>
-        <span>9:41</span>
-        <div class="status-right"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
-      </div>
-
-      <div id="meatball-backdrop" class="meatball-backdrop" onclick="closeMeatballMenu()"></div>
-      <div id="meatball-menu" class="meatball-menu-panel"></div>
-
-      <div class="screen-wrap">
-        <div class="screen" id="screen-join">
-          <div class="join-screen">
-            <div class="join-title">🏁 Drag Race Fantasy League</div>
-            <p style="color:var(--text-sub);text-align:center;margin:0">Enter your league credentials</p>
-            <input id="join-code-input" class="join-field" type="text" placeholder="League ID (e.g. DRAG2026)" autocapitalize="characters" autocorrect="off" />
-            <input id="join-pass-input" class="join-field" type="password" placeholder="Password" />
-            <button class="btn btn-primary" style="width:100%" onclick="joinLeague()">Join League</button>
-            <button class="btn" style="width:100%;margin-top:4px" onclick="showCreateLeagueFromJoin()">Create a League</button>
-          </div>
-        </div>
-        <div class="screen"        id="screen-settings"></div>
-        <div class="screen active" id="screen-leaderboard"></div>
-        <div class="screen"        id="screen-myteam"></div>
-        <div class="screen"        id="screen-teams"></div>
-        <div class="screen"        id="screen-queens"></div>
-        <div class="screen"        id="screen-episodes"></div>
-        <div class="screen"        id="screen-chat"></div>
-      </div>
-
-      <nav class="tab-bar">
-        <button class="tab active" data-tab="leaderboard">
-          <span class="tab-icon">🏆</span>
-          <span class="tab-label">Board</span>
-        </button>
-        <button class="tab" data-tab="myteam">
-          <span class="tab-icon">👑</span>
-          <span class="tab-label">My Team</span>
-        </button>
-        <button class="tab" data-tab="teams">
-          <span class="tab-icon">👥</span>
-          <span class="tab-label">Teams</span>
-        </button>
-        <button class="tab" data-tab="episodes">
-          <span class="tab-icon">📺</span>
-          <span class="tab-label">Episodes</span>
-        </button>
-        <button class="tab" data-tab="chat">
-          <span class="tab-icon">💬</span>
-          <span class="tab-label">Chat</span>
-        </button>
-      </nav>
-
-      <div class="home-bar"></div>
-    </div>
+    <nav class="tab-bar">
+      <button class="tab active" data-tab="leaderboard"><span class="tab-icon">🏆</span><span class="tab-label">Board</span></button>
+      <button class="tab" data-tab="myteam"><span class="tab-icon">👑</span><span class="tab-label">My Team</span></button>
+      <button class="tab" data-tab="teams"><span class="tab-icon">👥</span><span class="tab-label">Teams</span></button>
+      <button class="tab" data-tab="episodes"><span class="tab-icon">📺</span><span class="tab-label">Episodes</span></button>
+      <button class="tab" data-tab="outlook"><span class="tab-icon">🔮</span><span class="tab-label">Outlook</span></button>
+      <button class="tab" data-tab="chat"><span class="tab-icon">💬</span><span class="tab-label">Chat</span></button>
+    </nav>
 
     <div class="toast" id="toast"></div>
   </div>
 
-  <!-- Supabase JS client (needed before supabase-client.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="supabase-client.js"></script>
   <script src="app.js"></script>
   <script src="chat.js"></script>
+  <script src="outlook.js"></script>
+  <script src="team_picker.js"></script>
+  <script src="season_setup.js"></script>
   <script src="meatball.js"></script>
 </body>
 </html>

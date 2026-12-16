@@ -14,17 +14,10 @@ const DEMO_MESSAGES = [
 
 let _chatMessages  = null;   // null = not loaded yet
 let _chatChannel   = null;   // realtime subscription
-let _chatSb        = null;   // supabase client (separate from SB module's private one)
+let _chatSb        = null;   // shared client: a second one rotates the refresh token and logs people out
 
 function getChatClient() {
-  if (_chatSb) return _chatSb;
-  if (window.SUPABASE_CONFIG?.url && window.supabase) {
-    _chatSb = window.supabase.createClient(
-      window.SUPABASE_CONFIG.url,
-      window.SUPABASE_CONFIG.anonKey,
-      { auth: { flowType: 'implicit' } }
-    );
-  }
+  if (!_chatSb && window.SB?.client) _chatSb = window.SB.client();
   return _chatSb;
 }
 
@@ -250,7 +243,6 @@ async function sendChatMessage() {
   const style = document.createElement('style');
   style.textContent = `
     #screen-chat {
-      display: flex;
       flex-direction: column;
       height: 100%;
       overflow: hidden;
