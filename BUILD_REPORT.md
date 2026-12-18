@@ -61,3 +61,6 @@
 - Untested: join with password, magic-link sign-in, real score posting, PWA install, true 390px phone width, offline fallback
 - Hosting: not set up; pick a static host and domain, then add the URL to Supabase Auth redirect list
 - All changes uncommitted
+
+## Pinned open issue
+- Friend cannot sign in: "email confirmation error" (Supabase message: Error sending confirmation email) with several emails. Likely default Supabase SMTP (team-members-only, very low hourly limit) or a broken email template. Check Dashboard > Authentication > Logs; fix with custom SMTP (Authentication > Emails > SMTP Settings).
