@@ -168,21 +168,54 @@ window.SB = (() => {
   }
 
   // ── Public API ───────────────────────────────────────────────
+  function stored_session_key() {
+    try {
+      return Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)) || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function wait_ms(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
   async function init() {
     const sb = clientFn();
     if (!sb) return false;
-    const { data: { session } } = await sb.auth.getSession();
-    _session = session;
     if (!_auth_listening) {
       _auth_listening = true;
       sb.auth.onAuthStateChange((event, newSession) => {
+        if (event === 'INITIAL_SESSION' && !newSession && _session) return;
         _session = newSession;
         if (event === 'SIGNED_OUT' && typeof window.on_auth_signed_out === 'function') {
           setTimeout(() => window.on_auth_signed_out(), 0);
         }
       });
     }
+    const stored_key = stored_session_key();
+    let session = null;
+    let last_error = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await sb.auth.getSession();
+      session = res.data?.session || null;
+      last_error = res.error || null;
+      if (session || !stored_key || !last_error) break;
+      await wait_ms(700 * (attempt + 1));
+    }
+    console.info('[auth] boot: stored session ' + (stored_key ? 'found' : 'none')
+      + ', restored ' + (session ? 'yes' : 'no') + ', origin ' + location.origin);
+    if (!session && stored_key && last_error) throw last_error;
+    _session = session;
     return true;
+  }
+
+  async function refreshSession() {
+    const sb = clientFn();
+    if (!sb) return null;
+    const { data, error } = await sb.auth.refreshSession();
+    if (!error && data?.session) _session = data.session;
+    return error ? null : data.session;
   }
 
   async function refreshData() {
@@ -358,7 +391,7 @@ window.SB = (() => {
   }
 
   return {
-    init, refreshData, recheckSession, getSession, getCurrentPlayer,
+    init, refreshData, refreshSession, recheckSession, getSession, getCurrentPlayer,
     signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
     setLeague, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
     client: clientFn,

@@ -156,9 +156,10 @@ function renderCodeChips(codeStr) {
   }).join('');
 }
 
-function showToast(msg) {
+function showToast(msg, is_error) {
   const t = document.getElementById('toast');
   t.textContent = msg;
+  t.classList.toggle('error', !!is_error);
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2400);
 }

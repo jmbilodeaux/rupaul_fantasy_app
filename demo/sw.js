@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v14';
+const cache_name = 'drag-race-v15';
 const precache = [
   './',
   './index.html',
@@ -18,6 +18,8 @@ const precache = [
   './supabase-client.js',
   './manifest.json',
   './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {

@@ -1,10 +1,3 @@
-// ============================================================
-// chat.js — League Chat feature
-// Extends app.js by adding a chat screen and patching renderScreen.
-// Loaded after app.js in index.html.
-// ============================================================
-
-// Demo messages shown when Supabase is not connected
 const DEMO_MESSAGES = [
   { id: 1, playerName: 'Mary Grace', playerId: 1, message: 'Myki absolutely ATE that episode 8 runway 🔥', created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
   { id: 2, playerName: 'Jill',       playerId: 4, message: 'Nini Coco came out of NOWHERE with that 15-point episode!!', created_at: new Date(Date.now() - 3600000).toISOString() },
@@ -12,20 +5,40 @@ const DEMO_MESSAGES = [
   { id: 4, playerName: 'Jordan',     playerId: 2, message: 'Anyone else feeling great about their top 3 picks? 👑', created_at: new Date(Date.now() - 600000).toISOString() },
 ];
 
-let _chatMessages  = null;   // null = not loaded yet
-let _chatChannel   = null;   // realtime subscription
-let _chatSb        = null;   // shared client: a second one rotates the refresh token and logs people out
+const chat_poll_ms = 10000;
+let _chatMessages = null;
+let chat_league_id = null;
+let chat_channel = null;
+let chat_realtime_ok = false;
+let chat_poll_timer = null;
+let chat_loading = false;
+let chat_load_error = '';
+let chat_pending_seq = 0;
+const chat_names = {};
 
 function getChatClient() {
-  if (!_chatSb && window.SB?.client) _chatSb = window.SB.client();
-  return _chatSb;
+  return window.SB?.client ? window.SB.client() : null;
+}
+
+function chat_is_live() {
+  return !!window.SUPABASE_CONFIG?.url;
+}
+
+function chat_league() {
+  return state.leagueSession?.leagueId ?? null;
+}
+
+function chat_season() {
+  return state.leagueSession?.seasonId ?? null;
+}
+
+function chat_my_profile() {
+  return typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
 }
 
 function formatChatTime(isoString) {
   const date = new Date(isoString);
-  const now  = new Date();
-  const diffMs = now - date;
-  const diffMins = Math.floor(diffMs / 60000);
+  const diffMins = Math.floor((new Date() - date) / 60000);
   if (diffMins < 1)   return 'just now';
   if (diffMins < 60)  return `${diffMins}m ago`;
   const diffHrs = Math.floor(diffMins / 60);
@@ -38,92 +51,190 @@ function getPlayerColor(playerId) {
                   '#818CF8','#FBBF24','#F472B6','#2DD4BF','#FCD34D',
                   '#60A5FA','#C084FC','#4ADE80','#F9A8D4','#6EE7B7',
                   '#FCA5A5','#93C5FD','#D8B4FE','#86EFAC','#FDA4AF'];
-  return colors[(playerId || 0) % colors.length];
+  const s = String(playerId ?? '0');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return colors[h % colors.length];
+}
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function chat_name_for(msg) {
+  if (!chat_is_live()) return msg.playerName || 'Unknown';
+  const lp = LEAGUE_PLAYERS.find(p => p._uuid === msg.player_id);
+  return lp?.name || chat_names[msg.player_id] || 'League Member';
+}
+
+function chat_is_mine(msg) {
+  if (!chat_is_live()) return msg.player_id_int === state.viewingPlayer;
+  const me = chat_my_profile();
+  return !!me && msg.player_id === me.id;
 }
 
 function renderChatMessage(msg) {
-  const isMine    = msg.playerId === state.viewingPlayer || msg.player_id_int === state.viewingPlayer;
-  const name      = msg.playerName || msg.player_name || 'Unknown';
-  const initials  = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-  const color     = getPlayerColor(msg.playerId || msg.player_id_int);
-  const timeStr   = formatChatTime(msg.created_at);
-
+  const mine     = chat_is_mine(msg);
+  const name     = chat_name_for(msg);
+  const initials = name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const color    = getPlayerColor(msg.player_id ?? msg.playerId);
+  let meta = `<div class="chat-time">${formatChatTime(msg.created_at)}</div>`;
+  if (msg.chat_state === 'sending') meta = '<div class="chat-time">Sending…</div>';
+  if (msg.chat_state === 'failed') meta = '<div class="chat-time chat-failed">Message failed — tap to retry</div>';
+  const retry = msg.chat_state === 'failed' ? ` onclick="chat_retry('${escapeHtml(msg.local_id)}')" role="button"` : '';
   return `
-    <div class="chat-msg ${isMine ? 'chat-msg-mine' : 'chat-msg-other'}">
-      ${!isMine ? `<div class="chat-dot" style="background:${color}">${initials}</div>` : ''}
+    <div class="chat-msg ${mine ? 'chat-msg-mine' : 'chat-msg-other'}${msg.chat_state ? ' chat-' + msg.chat_state : ''}"${retry}>
+      ${!mine ? `<div class="chat-dot" style="background:${color}">${escapeHtml(initials)}</div>` : ''}
       <div class="chat-bubble-wrap">
-        ${!isMine ? `<div class="chat-sender">${name}</div>` : ''}
-        <div class="chat-bubble ${isMine ? 'bubble-mine' : 'bubble-other'}">${escapeHtml(msg.message)}</div>
-        <div class="chat-time">${timeStr}</div>
+        ${!mine ? `<div class="chat-sender">${escapeHtml(name)}</div>` : ''}
+        <div class="chat-bubble ${mine ? 'bubble-mine' : 'bubble-other'}">${escapeHtml(msg.message)}</div>
+        ${meta}
       </div>
     </div>
   `;
 }
 
-function escapeHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+async function chat_fill_names(rows) {
+  const sb = getChatClient();
+  const missing = [...new Set(rows.map(r => r.player_id).filter(id => id && !chat_names[id]
+    && !LEAGUE_PLAYERS.some(p => p._uuid === id)))];
+  if (!sb || !missing.length) return;
+  const { data } = await sb.from('players').select('id, display_name').in('id', missing);
+  (data || []).forEach(p => { chat_names[p.id] = p.display_name; });
+}
+
+function chat_merge(rows) {
+  const list = _chatMessages || [];
+  const have = new Set(list.filter(m => m.id != null).map(m => m.id));
+  const mine_pending = list.filter(m => m.chat_state);
+  rows.forEach(r => {
+    if (have.has(r.id)) return;
+    have.add(r.id);
+    const twin = mine_pending.findIndex(m => m.chat_state === 'sending' && m.player_id === r.player_id && m.message === r.message);
+    if (twin >= 0) list.splice(list.indexOf(mine_pending[twin]), 1);
+    list.push(r);
+  });
+  const real = list.filter(m => !m.chat_state).sort((a, b) => a.id - b.id);
+  _chatMessages = real.concat(list.filter(m => m.chat_state));
+}
+
+async function chat_fetch(after_id) {
+  const sb = getChatClient();
+  const league_id = chat_league();
+  if (!sb || league_id == null) return { error: { message: 'no_league' } };
+  let q = sb.from('chat_messages')
+    .select('id, league_id, season_id, player_id, message, created_at')
+    .eq('league_id', league_id);
+  q = after_id ? q.gt('id', after_id).order('id', { ascending: true }).limit(200)
+               : q.order('id', { ascending: false }).limit(100);
+  const { data, error } = await q;
+  if (error) return { error };
+  const rows = after_id ? (data || []) : (data || []).slice().reverse();
+  await chat_fill_names(rows);
+  return { rows };
+}
+
+function chat_last_id() {
+  const ids = (_chatMessages || []).filter(m => !m.chat_state).map(m => m.id);
+  return ids.length ? Math.max(...ids) : 0;
 }
 
 async function loadChatMessages() {
-  const sb = getChatClient();
-  if (!sb) {
-    _chatMessages = DEMO_MESSAGES;
-    return;
-  }
-  const { data, error } = await sb
-    .from('chat_messages')
-    .select('id, season_id, player_id, message, created_at')
-    .eq('season_id', 1)
-    .order('created_at', { ascending: true })
-    .limit(100);
-
+  if (!chat_is_live()) { _chatMessages = DEMO_MESSAGES.map(m => ({ ...m, player_id_int: m.playerId })); return; }
+  chat_loading = true;
+  const { rows, error } = await chat_fetch(0);
+  chat_loading = false;
   if (error) {
     console.warn('[Chat] load error', error);
-    _chatMessages = DEMO_MESSAGES;
+    chat_load_error = error.message || 'Could not load messages.';
+    if (_chatMessages === null) _chatMessages = [];
     return;
   }
+  chat_load_error = '';
+  _chatMessages = [];
+  chat_merge(rows);
+}
 
-  // Enrich with player names from LEAGUE_PLAYERS
-  _chatMessages = (data || []).map(msg => {
-    const player = LEAGUE_PLAYERS.find(p => p._uuid === msg.player_id);
-    return {
-      ...msg,
-      playerName:    player?.name || 'League Member',
-      player_id_int: player?.id   || null,
-    };
-  });
+async function chat_poll() {
+  if (state.currentTab !== 'chat' || state.phase !== 'app' || chat_league() == null) return;
+  const { rows, error } = await chat_fetch(chat_last_id());
+  if (error) { chat_load_error = error.message || 'Could not refresh messages.'; render_chat_status(); return; }
+  if (chat_load_error) { chat_load_error = ''; render_chat_status(); }
+  if (rows.length) { chat_merge(rows); chat_refresh_list(true); }
+}
+
+function chat_start_polling() {
+  if (chat_poll_timer) return;
+  chat_poll_timer = setInterval(chat_poll, chat_poll_ms);
+}
+
+function chat_stop_polling() {
+  if (chat_poll_timer) clearInterval(chat_poll_timer);
+  chat_poll_timer = null;
 }
 
 function subscribeToChatUpdates() {
   const sb = getChatClient();
-  if (!sb || _chatChannel) return;
-  _chatChannel = sb.channel('chat')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' },
-      payload => {
-        const msg = payload.new;
-        const player = LEAGUE_PLAYERS.find(p => p._uuid === msg.player_id);
-        _chatMessages = (_chatMessages || []).concat({
-          ...msg,
-          playerName:    player?.name || 'League Member',
-          player_id_int: player?.id   || null,
-        });
-        if (state.currentTab === 'chat') {
-          renderChatMessages();
-          scrollChatToBottom();
+  const league_id = chat_league();
+  if (!sb || league_id == null || chat_channel) return;
+  chat_start_polling();
+  try {
+    chat_channel = sb.channel(`chat_${league_id}`)
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `league_id=eq.${league_id}` },
+        async payload => {
+          const row = payload.new;
+          await chat_fill_names([row]);
+          chat_merge([row]);
+          if (state.currentTab === 'chat') chat_refresh_list(true);
+        })
+      .subscribe(status => {
+        chat_realtime_ok = status === 'SUBSCRIBED';
+        if (chat_realtime_ok) {
+          chat_stop_polling();
+          chat_poll();
+        } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+          console.info('[chat] realtime unavailable (' + status + '), polling every 10s');
+          chat_start_polling();
         }
-      })
-    .subscribe();
+      });
+  } catch (e) {
+    console.warn('[Chat] realtime failed', e);
+    chat_channel = null;
+  }
+}
+
+window.reset_chat = function reset_chat() {
+  chat_stop_polling();
+  if (chat_channel) {
+    try { getChatClient()?.removeChannel(chat_channel); } catch (e) { console.warn('[Chat] unsubscribe failed', e); }
+  }
+  chat_channel = null;
+  chat_realtime_ok = false;
+  chat_league_id = null;
+  chat_load_error = '';
+  _chatMessages = null;
+};
+
+function chat_list_near_bottom(list) {
+  return list.scrollHeight - list.scrollTop - list.clientHeight < 80;
 }
 
 function renderChatMessages() {
   const list = document.getElementById('chat-message-list');
   if (!list) return;
   const msgs = _chatMessages || [];
-  if (msgs.length === 0) {
-    list.innerHTML = '<div style="text-align:center;color:var(--text-sub);padding:32px 16px;font-size:13px">No messages yet — say hi! 👋</div>';
-  } else {
-    list.innerHTML = msgs.map(renderChatMessage).join('');
-  }
+  list.innerHTML = msgs.length
+    ? msgs.map(renderChatMessage).join('')
+    : '<div class="chat-empty">No messages yet — say hi! 👋</div>';
+}
+
+function chat_refresh_list(keep_pos) {
+  const list = document.getElementById('chat-message-list');
+  if (!list) return;
+  const stick = !keep_pos || chat_list_near_bottom(list);
+  renderChatMessages();
+  if (stick) scrollChatToBottom();
 }
 
 function scrollChatToBottom() {
@@ -131,105 +242,125 @@ function scrollChatToBottom() {
   if (list) list.scrollTop = list.scrollHeight;
 }
 
+function chat_block_reason() {
+  if (!chat_is_live()) return '';
+  if (!window.SB?.getSession()) return 'Sign in to chat.';
+  if (chat_league() == null) return 'Join a league to chat.';
+  if (!chat_my_profile()) return 'You need to choose your name first. Open the ⋮ menu to pick your team.';
+  return '';
+}
+
+function render_chat_status() {
+  const el = document.getElementById('chat-status');
+  if (!el) return;
+  const block = chat_block_reason();
+  const text = block || chat_load_error;
+  el.textContent = text;
+  el.classList.toggle('show', !!text);
+}
+
 async function renderChat() {
-  const screen   = document.getElementById('screen-chat');
+  const screen = document.getElementById('screen-chat');
   if (!screen) return;
 
-  const session      = window.SB?.getSession();
-  const currentPlayer = window.SB?.getCurrentPlayer();
-  const canChat      = !!session && !!currentPlayer;
-  const sbConfigured = !!(window.SUPABASE_CONFIG?.url);
+  const live = chat_is_live();
+  const profile = chat_my_profile();
+  const block = chat_block_reason();
+  if (live && chat_league_id !== chat_league()) {
+    window.reset_chat();
+    chat_league_id = chat_league();
+  }
 
   screen.innerHTML = `
-    <div class="screen-header" style="flex-shrink:0">
+    <div class="screen-header chat-head">
       <div class="header-title">💬 League Chat</div>
-      <div class="header-sub">${sbConfigured ? (canChat ? `Chatting as ${currentPlayer.name}` : 'Open the ⋮ menu → Account to sign in') : 'Demo mode — messages are local only'}</div>
+      <div class="header-sub">${live ? (block ? 'Read-only' : `Chatting as ${escapeHtml(profile.display_name)}`) : 'Demo mode — messages are local only'}</div>
     </div>
-
-    <div id="chat-message-list" style="
-      flex:1;
-      overflow-y:auto;
-      padding:12px 12px 8px;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-    ">
-      <div style="text-align:center;color:var(--text-sub);font-size:12px">Loading…</div>
+    <div id="chat-status" class="chat-status"></div>
+    <div id="chat-message-list" class="chat-list">
+      <div class="chat-empty">Loading…</div>
     </div>
-
-    <div class="chat-input-wrap" style="flex-shrink:0">
-      ${canChat || !sbConfigured ? `
-        <div style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--card-border)">
-          <input type="text" id="chat-input"
-            class="login-email-input"
-            style="flex:1;margin:0;font-size:14px;padding:9px 12px"
-            placeholder="Say something…"
-            maxlength="500"
-            onkeydown="if(event.key==='Enter')sendChatMessage()"
-          />
-          <button onclick="sendChatMessage()"
-            style="background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer">
-            Send
-          </button>
-        </div>
-      ` : `
-        <div style="padding:12px 16px;text-align:center;font-size:12px;color:var(--text-sub);border-top:1px solid var(--card-border)">
-          <a href="#" onclick="toggleMeatballMenu();return false;" style="color:var(--pink)">Open the ⋮ menu → Account</a> to join the chat
-        </div>
-      `}
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" class="login-email-input chat-input"
+        placeholder="${block ? escapeHtml(block) : 'Say something…'}" maxlength="500" enterkeyhint="send"
+        ${block ? 'disabled' : ''}
+        onkeydown="if(event.key==='Enter')sendChatMessage()" />
+      <button class="chat-send" ${block ? 'disabled' : ''} onclick="sendChatMessage()">Send</button>
     </div>
   `;
+  render_chat_status();
 
-  if (_chatMessages === null) {
-    await loadChatMessages();
-  }
+  if (_chatMessages === null) await loadChatMessages();
+  if (state.currentTab !== 'chat') return;
+  render_chat_status();
   renderChatMessages();
   scrollChatToBottom();
-  subscribeToChatUpdates();
+  if (live && window.SB?.getSession() && chat_league() != null) subscribeToChatUpdates();
+}
+
+async function chat_insert(pending) {
+  const sb = getChatClient();
+  const { data, error } = await sb.from('chat_messages')
+    .insert({
+      league_id: chat_league(),
+      season_id: chat_season(),
+      player_id: pending.player_id,
+      message: pending.message,
+    })
+    .select('id, league_id, season_id, player_id, message, created_at')
+    .single();
+  const list = _chatMessages || [];
+  const at = list.findIndex(m => m.local_id === pending.local_id);
+  if (error) {
+    console.warn('[Chat] send failed', error);
+    if (at >= 0) list[at].chat_state = 'failed';
+    chat_refresh_list(false);
+    showToast('Message failed — tap it to retry', true);
+    return;
+  }
+  if (at >= 0) list.splice(at, 1);
+  chat_merge([data]);
+  chat_refresh_list(false);
+}
+
+function chat_retry(local_id) {
+  const pending = (_chatMessages || []).find(m => m.local_id === local_id);
+  if (!pending || pending.chat_state !== 'failed') return;
+  pending.chat_state = 'sending';
+  chat_refresh_list(false);
+  chat_insert(pending);
 }
 
 async function sendChatMessage() {
-  const input   = document.getElementById('chat-input');
+  const input = document.getElementById('chat-input');
   const message = input?.value?.trim();
   if (!message) return;
 
-  const currentPlayer = window.SB?.getCurrentPlayer();
-  const sb            = getChatClient();
-  const session       = window.SB?.getSession();
-
-  // Clear input immediately
-  input.value = '';
-
-  if (sb && session) {
-    // Post to Supabase — realtime subscription will add it to the list
-    const playerUuid = currentPlayer?._uuid;
-    if (!playerUuid) { showToast('Cannot find your player record — contact admin'); return; }
-
-    const { error } = await sb.from('chat_messages').insert({
-      season_id: 1,
-      player_id: playerUuid,
-      message,
-    });
-    if (error) {
-      showToast(`❌ ${error.message}`);
-      input.value = message; // restore on error
-    }
-  } else {
-    // Demo mode — add locally
+  if (!chat_is_live()) {
     const player = LEAGUE_PLAYERS.find(p => p.id === state.viewingPlayer);
     _chatMessages = (_chatMessages || []).concat({
-      id:            Date.now(),
-      playerName:    player?.name || 'You',
-      player_id_int: state.viewingPlayer,
-      message,
-      created_at:    new Date().toISOString(),
+      id: Date.now(), playerName: player?.name || 'You', player_id_int: state.viewingPlayer,
+      message, created_at: new Date().toISOString(),
     });
+    input.value = '';
     renderChatMessages();
     scrollChatToBottom();
+    return;
   }
+
+  const block = chat_block_reason();
+  if (block) { showToast(block, true); return; }
+  input.value = '';
+  chat_pending_seq += 1;
+  const pending = {
+    id: null, local_id: 'l' + chat_pending_seq, chat_state: 'sending',
+    player_id: chat_my_profile().id, message, created_at: new Date().toISOString(),
+  };
+  (_chatMessages = _chatMessages || []).push(pending);
+  chat_refresh_list(false);
+  chat_insert(pending);
 }
 
-// ── Patch renderScreen to add chat support ─────────────────
 (function() {
   const _orig = renderScreen;
   renderScreen = function(tab) {
@@ -238,84 +369,33 @@ async function sendChatMessage() {
   };
 })();
 
-// ── Inject chat-specific CSS ───────────────────────────────
 (function injectChatStyles() {
   const style = document.createElement('style');
   style.textContent = `
-    #screen-chat {
-      flex-direction: column;
-      height: 100%;
-      overflow: hidden;
-    }
-    #screen-chat.active {
-      display: flex;
-    }
-    .chat-msg {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
-    .chat-msg-mine {
-      flex-direction: row-reverse;
-    }
-    .chat-dot {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: #fff;
-      flex-shrink: 0;
-    }
-    .chat-bubble-wrap {
-      max-width: 72%;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .chat-msg-mine .chat-bubble-wrap {
-      align-items: flex-end;
-    }
-    .chat-sender {
-      font-size: 10px;
-      color: var(--text-sub);
-      padding: 0 6px;
-      font-weight: 600;
-    }
-    .chat-bubble {
-      padding: 8px 12px;
-      border-radius: 16px;
-      font-size: 13px;
-      line-height: 1.4;
-      word-break: break-word;
-    }
-    .bubble-other {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      color: var(--text);
-      border-bottom-left-radius: 4px;
-    }
-    .bubble-mine {
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-    .chat-time {
-      font-size: 9px;
-      color: var(--text-sub);
-      padding: 0 6px;
-    }
-    .code-btn-label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.2;
-      white-space: normal;
-      text-align: left;
-    }
+    #screen-chat.active { display: flex; flex-direction: column; overflow: hidden; }
+    .chat-head { flex-shrink: 0; }
+    .chat-status { display: none; flex-shrink: 0; padding: 8px 14px; font-size: 12px; color: #ffb4bf; background: rgba(255,59,48,0.12); border-bottom: 0.5px solid rgba(255,59,48,0.3); }
+    .chat-status.show { display: block; }
+    .chat-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 10px; }
+    .chat-empty { text-align: center; color: var(--text-sub); padding: 32px 16px; font-size: 13px; }
+    .chat-input-row { flex-shrink: 0; display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--card-border); background: var(--bg); }
+    .chat-input { flex: 1; min-width: 0; margin: 0; font-size: 16px; padding: 9px 12px; }
+    .chat-send { flex-shrink: 0; background: linear-gradient(135deg,var(--pink),var(--purple)); color: #fff; border: none; border-radius: 10px; padding: 9px 16px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .chat-send:disabled { opacity: 0.4; cursor: default; }
+    .chat-msg { display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+    .chat-msg-mine { flex-direction: row-reverse; }
+    .chat-sending .chat-bubble { opacity: 0.6; }
+    .chat-time.chat-failed { color: #ff4d6d; font-weight: 700; }
+    .chat-msg[role=button] { cursor: pointer; }
+    .chat-dot { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .chat-bubble-wrap { max-width: 78%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .chat-msg-mine .chat-bubble-wrap { align-items: flex-end; }
+    .chat-sender { font-size: 10px; color: var(--text-sub); padding: 0 6px; font-weight: 600; }
+    .chat-bubble { padding: 8px 12px; border-radius: 16px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+    .bubble-other { background: var(--card); border: 1px solid var(--card-border); color: var(--text); border-bottom-left-radius: 4px; }
+    .bubble-mine { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; border-bottom-right-radius: 4px; }
+    .chat-time { font-size: 10px; color: var(--text-sub); padding: 0 6px; }
+    .code-btn-label { display: block; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: normal; text-align: left; }
   `;
   document.head.appendChild(style);
 })();

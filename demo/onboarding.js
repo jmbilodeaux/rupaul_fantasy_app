@@ -38,6 +38,7 @@ function start_league_session(session) {
   state.league_owner = false;
   state.league_code = null;
   localStorage.setItem(saved_league_key, JSON.stringify(session));
+  if (typeof window.reset_chat === 'function') window.reset_chat();
   window.SB.setLeague(session.leagueId, session.seasonId);
 }
 
@@ -52,6 +53,7 @@ function reset_local_state() {
   state.league_code = null;
   state.my_leagues = [];
   pending_league = null;
+  if (typeof window.reset_chat === 'function') window.reset_chat();
   if (typeof window.reset_team_status === 'function') window.reset_team_status();
 }
 
@@ -171,7 +173,10 @@ function is_auth_error(error) {
 
 async function after_sign_in() {
   show_loading('Signing you in…');
-  const { data: rows, error } = await window.SB.myLeagues();
+  let { data: rows, error } = await window.SB.myLeagues();
+  if (error && is_auth_error(error) && await window.SB.refreshSession()) {
+    ({ data: rows, error } = await window.SB.myLeagues());
+  }
   if (error) {
     if (is_auth_error(error)) { show_auth(); return; }
     show_boot_error(error.message || 'Could not load your leagues.', 'after_sign_in()');
