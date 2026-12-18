@@ -199,8 +199,8 @@ function renderAccountBody() {
       <button class="btn btn-primary" style="width:100%" onclick="accountRequestMagicLink()">Send Magic Link</button>
     </div>
     <div id="account-otp-form" style="display:none">
-      <p style="color:var(--text-sub);margin:0 0 12px;font-size:14px">Enter the 6-digit code from your email:</p>
-      <input id="account-otp-input" class="join-field" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="margin-bottom:12px;letter-spacing:6px;text-align:center;font-size:22px" />
+      <p style="color:var(--text-sub);margin:0 0 12px;font-size:14px">Enter the code from your email:</p>
+      <input id="account-otp-input" class="join-field" type="text" inputmode="numeric" maxlength="10" placeholder="Code" style="margin-bottom:12px;letter-spacing:6px;text-align:center;font-size:22px" />
       <button class="btn btn-primary" style="width:100%" onclick="accountVerifyOtp()">Verify Code</button>
       <button class="btn" style="width:100%;margin-top:8px" onclick="accountBackToEmail()">← Back</button>
     </div>`;
@@ -221,7 +221,7 @@ async function accountRequestMagicLink() {
 async function accountVerifyOtp() {
   const email = (document.getElementById('account-email-input')?.value || '').trim();
   const token = (document.getElementById('account-otp-input')?.value || '').trim();
-  if (!token || token.length !== 6) { showToast('Enter the 6-digit code'); return; }
+  if (!/^\d{6,10}$/.test(token)) { showToast('Enter the code from your email'); return; }
   const sb = window.SB.client ? window.SB.client() : null;
   if (!sb) { showToast('Not connected'); return; }
   const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
