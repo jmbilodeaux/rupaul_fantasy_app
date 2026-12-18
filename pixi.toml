@@ -1,0 +1,36 @@
+[workspace]
+name = "rupaul-fantasy-model"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64", "osx-64"]
+
+[dependencies]
+r-base = ">=4.3"
+r-dplyr = "*"
+r-purrr = "*"
+r-tidyr = "*"
+r-readr = "*"
+r-stringr = "*"
+r-tibble = "*"
+r-jsonlite = "*"
+r-httr2 = "*"
+r-yaml = "*"
+r-furrr = "*"
+r-future = "*"
+
+[tasks]
+project = { cmd = "Rscript model/project.R" }
+
+[feature.dev.dependencies]
+r-ggplot2 = "*"
+r-testthat = "*"
+r-ordinal = "*"
+r-remotes = "*"
+
+[feature.dev.tasks]
+install_dragracer = { cmd = "Rscript -e 'options(repos = \"https://cloud.r-project.org\"); remotes::install_github(\"svmiller/dragracer\", upgrade = \"never\")'" }
+fit = { cmd = "Rscript model/fit.R" }
+test = { cmd = "Rscript -e 'testthat::test_dir(\"model/tests/testthat\", stop_on_failure = TRUE)'" }
+
+[environments]
+default = { solve-group = "main" }
+dev = { features = ["dev"], solve-group = "main" }

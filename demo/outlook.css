@@ -79,3 +79,6 @@
   .outlook { padding: 20px; font-size: 14px; }
   .outlook .ol-stat-v { font-size: 20px; }
 }
+.outlook .ol-src { font-size: 11px; color: var(--text-sub, rgba(255,255,255,0.5)); margin: -4px 2px 10px; line-height: 1.4; }
+.outlook .ol-src-model { color: var(--gold, #FFD700); }
+.outlook .ol-behind { font-size: 11px; color: var(--text-sub, rgba(255,255,255,0.6)); margin: -4px 2px 10px; line-height: 1.4; }

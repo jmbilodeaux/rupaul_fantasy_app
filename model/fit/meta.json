@@ -1,0 +1,1 @@
+{"selected_placement_model":"pl","episode_logloss":[{"model":"pl","score":3.843585},{"model":"clmm","score":3.881296}],"n_training_rows":1315,"dragracer_seasons":["S01","S02","S03","S04","S05","S06","S07","S08","S09","S10","S11","S12","S13","S14"],"clmm_sigma_u":0.30862,"n_param_draws":300,"fitted_at":"2026-12-18T17:14:15Z"}

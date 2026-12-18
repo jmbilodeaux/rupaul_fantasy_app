@@ -1,0 +1,44 @@
+season,episode,queen_id,issue
+S03,3,NA,n_win=2 n_elim=0
+S04,2,NA,n_win=2 n_elim=1
+S05,4,NA,n_win=1 n_elim=2
+S06,7,NA,n_win=2 n_elim=0
+S06,12,NA,n_win=3 n_elim=1
+S07,5,NA,n_win=2 n_elim=0
+S07,7,NA,n_win=2 n_elim=1
+S07,8,NA,n_win=2 n_elim=1
+S07,10,NA,n_win=2 n_elim=1
+S07,12,NA,n_win=3 n_elim=1
+S08,2,NA,n_win=1 n_elim=2
+S08,7,NA,n_win=2 n_elim=1
+S08,9,NA,n_win=3 n_elim=1
+S09,4,NA,n_win=2 n_elim=1
+S09,9,NA,n_win=2 n_elim=1
+S11,2,NA,n_win=2 n_elim=1
+S11,12,NA,n_win=0 n_elim=1
+S13,1,NA,n_win=6 n_elim=0
+S13,10,NA,n_win=2 n_elim=1
+S13,11,NA,n_win=2 n_elim=1
+S14,11,NA,n_win=0 n_elim=1
+S14,13,NA,n_win=1 n_elim=2
+S03,12,S03|Carmen Carrera,appears after elimination
+S04,10,S04|Kenya Michaels,appears after elimination
+S07,8,S07|Trixie Mattel,appears after elimination
+S07,9,S07|Trixie Mattel,appears after elimination
+S07,10,S07|Trixie Mattel,appears after elimination
+S08,3,S08|Naysha Lopez,appears after elimination
+S08,4,S08|Naysha Lopez,appears after elimination
+S14,3,S14|Orion Story,appears after elimination
+S14,4,S14|Orion Story,appears after elimination
+S14,5,S14|Orion Story,appears after elimination
+S14,3,S14|Daya Betty,appears after elimination
+S14,4,S14|Daya Betty,appears after elimination
+S14,5,S14|Daya Betty,appears after elimination
+S14,6,S14|Daya Betty,appears after elimination
+S14,7,S14|Daya Betty,appears after elimination
+S14,8,S14|Daya Betty,appears after elimination
+S14,9,S14|Daya Betty,appears after elimination
+S14,10,S14|Daya Betty,appears after elimination
+S14,12,S14|Daya Betty,appears after elimination
+S14,13,S14|Daya Betty,appears after elimination
+S14,14,S14|Daya Betty,appears after elimination

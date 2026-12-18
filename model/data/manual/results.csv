@@ -1,0 +1,5 @@
+season,franchise,episode,queen,placement,challenge_type,lip_sync_opponent,bonus_mini_win
+EXAMPLE,example_franchise,1,Example Queen A,WIN,other,,0
+EXAMPLE,example_franchise,1,Example Queen B,SAFE,other,,1
+EXAMPLE,example_franchise,1,Example Queen C,BTM2,other,Example Queen D,0
+EXAMPLE,example_franchise,1,Example Queen D,ELIM,other,Example Queen C,0

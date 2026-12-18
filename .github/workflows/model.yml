@@ -1,0 +1,130 @@
+name: model
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-run the model even if the season data is unchanged"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: model
+  cancel-in-progress: false
+
+env:
+  season_id: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.stamp.outputs.changed }}
+      input_stamp: ${{ steps.stamp.outputs.input_stamp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            demo/config.js
+            demo/projections.json
+          sparse-checkout-cone-mode: false
+      - id: stamp
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=$(grep -oE "url:[[:space:]]*'[^']+'" demo/config.js | sed -E "s/.*'([^']+)'/\1/")
+          key=$(grep -oE "anonKey:[[:space:]]*'[^']+'" demo/config.js | sed -E "s/.*'([^']+)'/\1/")
+          if [ -z "$url" ] || [ -z "$key" ]; then echo "supabase url or anon key not found in demo/config.js" >&2; exit 1; fi
+          rest="$url/rest/v1"
+          sid="$season_id"
+
+          get() {
+            curl -sS --fail --retry 3 --retry-delay 2 --max-time 20 \
+              -H "apikey: $key" -H "Authorization: Bearer $key" "$@"
+          }
+
+          scores_hdr=$(get -D - -o /dev/null -H "Prefer: count=exact" -H "Range: 0-0" \
+            "$rest/episode_queen_scores?select=queen_id&season_id=eq.$sid")
+          score_rows=$(printf '%s' "$scores_hdr" | tr -d '\r' | grep -i '^content-range:' | sed -E 's/.*\///')
+          case "$score_rows" in ''|*[!0-9]*) echo "bad score row count: '$score_rows'" >&2; exit 1;; esac
+
+          latest_json=$(get "$rest/episode_queen_scores?select=entered_at&season_id=eq.$sid&order=entered_at.desc&limit=1")
+          max_entered=$(printf '%s' "$latest_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["entered_at"] if d else "")')
+
+          elim_hdr=$(get -D - -o /dev/null -H "Prefer: count=exact" -H "Range: 0-0" \
+            "$rest/show_queens?select=id&season_id=eq.$sid&eliminated=eq.true")
+          elim_count=$(printf '%s' "$elim_hdr" | tr -d '\r' | grep -i '^content-range:' | sed -E 's/.*\///')
+          case "$elim_count" in ''|*[!0-9]*) echo "bad eliminated count: '$elim_count'" >&2; exit 1;; esac
+
+          season_json=$(get "$rest/seasons?select=aired_episodes&id=eq.$sid")
+          aired=$(printf '%s' "$season_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["aired_episodes"])')
+          case "$aired" in ''|*[!0-9]*) echo "bad aired_episodes: '$aired'" >&2; exit 1;; esac
+
+          stamp="${score_rows}:${max_entered}:${elim_count}:${aired}"
+          echo "input stamp: $stamp"
+
+          current=""
+          if [ -f demo/projections.json ]; then
+            current=$(python3 -c 'import json; print(json.load(open("demo/projections.json")).get("meta", {}).get("input_stamp", ""))' 2>/dev/null || true)
+          fi
+          echo "committed stamp: ${current:-<none>}"
+
+          if [ "$stamp" = "$current" ]; then changed=false; else changed=true; fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "input_stamp=$stamp" >> "$GITHUB_OUTPUT"
+
+  project:
+    needs: check
+    if: needs.check.outputs.changed == 'true' || (github.event_name == 'workflow_dispatch' && inputs.force)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          locked: true
+          cache: true
+      - name: run model
+        env:
+          INPUT_STAMP: ${{ needs.check.outputs.input_stamp }}
+        run: pixi run project
+      - name: validate output
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open("demo/projections.json"))
+          assert d["meta"]["input_stamp"], "missing input_stamp"
+          assert d["leagues"], "no leagues in projections"
+          PY
+      - name: commit projections
+        run: |
+          if git diff --quiet -- demo/projections.json && [ -z "$(git ls-files --others --exclude-standard demo/projections.json)" ]; then
+            echo "no change in demo/projections.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add demo/projections.json
+          git commit -m "Update statistical projections [skip ci]"
+          pushed=false
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then pushed=true; break; fi
+            sleep 5
+          done
+          if [ "$pushed" != "true" ]; then echo "push failed after retries" >&2; exit 1; fi
+          echo "pushed=true" >> "$GITHUB_ENV"
+      - name: deploy pages
+        if: env.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages --ref main

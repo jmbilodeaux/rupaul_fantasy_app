@@ -1,0 +1,24 @@
+supabase:
+  url: https://ctwmqnjhythrjqrcwchl.supabase.co
+  anon_key: sb_publishable_aWnbTOZPxFuONW22CMJsgw_r2umUiBa
+  timeout_seconds: 30
+season_id: 1
+league_ids: [1]
+paths:
+  fit_dir: model/fit
+  output_dir: model/output
+  projections: demo/projections.json
+  manual_results: model/data/manual/results.csv
+  ambiguous_rows: model/output/ambiguous_rows.csv
+  validation_issues: model/output/validation_issues.csv
+projection:
+  n_sims: 2000
+  seed: 20260301
+  model_label: placement-sim-v1
+  placement_model: auto
+fit:
+  seed: 17
+  n_param_draws: 300
+  cv_sims_per_episode: 300
+  cv_snapshots: [0, 3, 6]
+  cv_season_sims: 400

@@ -1,0 +1,73 @@
+season,episode,contestant,outcome,eliminated,reason
+S07,8,Max,OUT,0,excluded label (non-standard competitive status)
+S07,8,Kandy Ho,OUT,0,excluded label (non-standard competitive status)
+S07,8,Mrs. Kasha Davis,OUT,0,excluded label (non-standard competitive status)
+S07,8,Jasmine Masters,OUT,0,excluded label (non-standard competitive status)
+S07,8,Sasha Belle,OUT,0,excluded label (non-standard competitive status)
+S07,8,Tempest DuJour,OUT,0,excluded label (non-standard competitive status)
+S09,5,Eureka O'Hara,SAFE+DEPT,0,excluded label (non-standard competitive status)
+S11,13,Yvie Oddly,RUNNING,0,unmapped label
+S11,13,Brooke Lynn Hytes,RUNNING,0,unmapped label
+S11,13,A'Keria C. Davenport,RUNNING,0,unmapped label
+S11,13,Silky Nutmeg Ganache,RUNNING,0,unmapped label
+S11,13,Vanessa Vanjie Mateo,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Nina West,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Shuga Cain,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Plastique Tiara,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Ra'Jah O'Hara,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Scarlet Envy,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Ariel Versace,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Mercedes Iman Diamond,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Honey Davenport,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Kahanna Montrese,RTRN,0,excluded label (non-standard competitive status)
+S11,13,Soju,RTRN,0,excluded label (non-standard competitive status)
+S12,13,Jaida Essence Hall,RUNNING,0,unmapped label
+S12,13,Crystal Methyd,RUNNING,0,unmapped label
+S12,13,Gigi Goode,RUNNING,0,unmapped label
+S12,13,Sherry Pie,DISQ,0,excluded label (non-standard competitive status)
+S13,1,Rosé,LOSS,0,excluded label (non-standard competitive status)
+S13,1,Utica Queen,LOSS,0,excluded label (non-standard competitive status)
+S13,1,Denali,LOSS,0,excluded label (non-standard competitive status)
+S13,1,Elliott with 2 Ts,LOSS,0,excluded label (non-standard competitive status)
+S13,1,Tamisha Iman,LOSS,0,excluded label (non-standard competitive status)
+S13,1,Joey Jay,LOSS,0,excluded label (non-standard competitive status)
+S13,1,Kahmora Hall,LOSS,0,excluded label (non-standard competitive status)
+S13,14,Symone,TOP 4,0,unmapped label
+S13,14,Kandy Muse,TOP 4,0,unmapped label
+S13,14,Gottmik,TOP 4,0,unmapped label
+S13,14,Rosé,TOP 4,0,unmapped label
+S13,15,Symone,Guest,0,excluded label (non-standard competitive status)
+S13,15,Kandy Muse,Guest,0,excluded label (non-standard competitive status)
+S13,15,Gottmik,Guest,0,excluded label (non-standard competitive status)
+S13,15,Rosé,Guest,0,excluded label (non-standard competitive status)
+S13,15,Olivia Lux,Guest,0,excluded label (non-standard competitive status)
+S13,15,Utica Queen,Guest,0,excluded label (non-standard competitive status)
+S14,5,Kornbread (The Snack) Jete,WDR,0,excluded label (non-standard competitive status)
+S14,5,June Jambalaya,Guest,0,excluded label (non-standard competitive status)
+S14,6,Alyssa Hunter,Guest,0,excluded label (non-standard competitive status)
+S14,6,June Jambalaya,Guest,0,excluded label (non-standard competitive status)
+S14,7,Orion Story,Guest,0,excluded label (non-standard competitive status)
+S14,7,Kornbread (The Snack) Jete,Guest,0,excluded label (non-standard competitive status)
+S14,7,Alyssa Hunter,Guest,0,excluded label (non-standard competitive status)
+S14,8,Maddy Morphosis,Guest,0,excluded label (non-standard competitive status)
+S14,8,Orion Story,Guest,0,excluded label (non-standard competitive status)
+S14,8,Kornbread (The Snack) Jete,Miss C,0,unmapped label
+S14,9,Maddy Morphosis,Guest,0,excluded label (non-standard competitive status)
+S14,10,Kerri Colby,Guest,0,excluded label (non-standard competitive status)
+S14,11,Willow Pill,STAY,0,excluded label (non-standard competitive status)
+S14,11,Lady Camden,STAY,0,excluded label (non-standard competitive status)
+S14,11,Angeria Paris VanMicheals,STAY,0,excluded label (non-standard competitive status)
+S14,11,Bosco,STAY,0,excluded label (non-standard competitive status)
+S14,11,Daya Betty,STAY,0,excluded label (non-standard competitive status)
+S14,11,Jorgeous,STAY,0,excluded label (non-standard competitive status)
+S14,11,Kerri Colby,Guest,0,excluded label (non-standard competitive status)
+S14,12,Bosco,SAVE,0,excluded label (non-standard competitive status)
+S14,13,Jasmine Kennedie,Guest,0,excluded label (non-standard competitive status)
+S14,14,Jasmine Kennedie,Guest,0,excluded label (non-standard competitive status)
+S14,15,Willow Pill,Guest,0,excluded label (non-standard competitive status)
+S14,15,Lady Camden,Guest,0,excluded label (non-standard competitive status)
+S14,15,Angeria Paris VanMicheals,Guest,0,excluded label (non-standard competitive status)
+S14,15,Bosco,Guest,0,excluded label (non-standard competitive status)
+S14,15,Daya Betty,Guest,0,excluded label (non-standard competitive status)
+S14,15,DeJa Skye,Guest,0,excluded label (non-standard competitive status)
+S14,15,Jorgeous,Guest,0,excluded label (non-standard competitive status)

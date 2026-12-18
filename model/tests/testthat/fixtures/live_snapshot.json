@@ -1,0 +1,1432 @@
+{
+  "seasons": [
+    {
+      "id": 1,
+      "name": "RuPaul's Drag Race",
+      "short_name": "RPDR",
+      "total_episodes": 16,
+      "aired_episodes": 8,
+      "teams_locked": true,
+      "pot_per_player": 20,
+      "pot_split": {
+        "first": 0.6,
+        "third": 0.15,
+        "second": 0.25
+      },
+      "season_winner": null,
+      "miss_congen": null,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    }
+  ],
+  "show_queens": [
+    {
+      "id": 1,
+      "season_id": 1,
+      "name": "Athena Dion",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#FF6B9D",
+      "sort_order": 1,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 2,
+      "season_id": 1,
+      "name": "Briar Blush",
+      "eliminated": true,
+      "eliminated_ep": 4,
+      "ui_color": "#A78BFA",
+      "sort_order": 2,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 3,
+      "season_id": 1,
+      "name": "Ciara Myst",
+      "eliminated": true,
+      "eliminated_ep": 5,
+      "ui_color": "#34D399",
+      "sort_order": 3,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 4,
+      "season_id": 1,
+      "name": "Darlene Mitchell",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#FB923C",
+      "sort_order": 4,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 5,
+      "season_id": 1,
+      "name": "DD Fuego",
+      "eliminated": true,
+      "eliminated_ep": 1,
+      "ui_color": "#F87171",
+      "sort_order": 5,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 6,
+      "season_id": 1,
+      "name": "Discord Addams",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#818CF8",
+      "sort_order": 6,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 7,
+      "season_id": 1,
+      "name": "Jane Don't",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#FBBF24",
+      "sort_order": 7,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 8,
+      "season_id": 1,
+      "name": "Juicy Love Dion",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#F472B6",
+      "sort_order": 8,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 9,
+      "season_id": 1,
+      "name": "Kenya Pleaser",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#2DD4BF",
+      "sort_order": 9,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 10,
+      "season_id": 1,
+      "name": "Mandy Mango",
+      "eliminated": true,
+      "eliminated_ep": 2,
+      "ui_color": "#FCD34D",
+      "sort_order": 10,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 11,
+      "season_id": 1,
+      "name": "Mia Starr",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#60A5FA",
+      "sort_order": 11,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 12,
+      "season_id": 1,
+      "name": "Myki Meeks",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#C084FC",
+      "sort_order": 12,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 13,
+      "season_id": 1,
+      "name": "Nini Coco",
+      "eliminated": false,
+      "eliminated_ep": null,
+      "ui_color": "#4ADE80",
+      "sort_order": 13,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": 14,
+      "season_id": 1,
+      "name": "Vita VonTesse Starr",
+      "eliminated": true,
+      "eliminated_ep": 5,
+      "ui_color": "#F9A8D4",
+      "sort_order": 14,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    }
+  ],
+  "episode_queen_scores": [
+    {
+      "id": 1,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 1,
+      "codes": ["E", "G", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 2,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 1,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 3,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 1,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 4,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 1,
+      "codes": ["E", "B", "G"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 5,
+      "season_id": 1,
+      "episode": 6,
+      "queen_id": 1,
+      "codes": ["D", "B", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 6,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 1,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 7,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 1,
+      "codes": ["B", "E", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 8,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 2,
+      "codes": ["G", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 9,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 2,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 10,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 2,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 11,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 2,
+      "codes": "G",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 12,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 3,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 13,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 3,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 14,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 3,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 15,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 3,
+      "codes": ["A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 16,
+      "season_id": 1,
+      "episode": 5,
+      "queen_id": 3,
+      "codes": "C",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 17,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 4,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 18,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 4,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 19,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 4,
+      "codes": "A",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 20,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 4,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 21,
+      "season_id": 1,
+      "episode": 5,
+      "queen_id": 4,
+      "codes": ["B", "E", "C"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 22,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 4,
+      "codes": ["A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 23,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 4,
+      "codes": ["B", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 24,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 5,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 25,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 6,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 26,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 6,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 27,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 6,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 28,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 6,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 29,
+      "season_id": 1,
+      "episode": 6,
+      "queen_id": 6,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 30,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 6,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 31,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 6,
+      "codes": ["B", "E", "E", "E", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 32,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 7,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 33,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 7,
+      "codes": ["E", "E", "D"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 34,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 7,
+      "codes": "A",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 35,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 7,
+      "codes": ["A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 36,
+      "season_id": 1,
+      "episode": 6,
+      "queen_id": 7,
+      "codes": ["A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 37,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 7,
+      "codes": ["A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 38,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 7,
+      "codes": ["A", "E", "E", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 39,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 8,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 40,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 8,
+      "codes": ["E", "E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 41,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 8,
+      "codes": "D",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 42,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 8,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 43,
+      "season_id": 1,
+      "episode": 5,
+      "queen_id": 8,
+      "codes": ["D", "E", "E", "E", "E", "E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 44,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 8,
+      "codes": ["B", "E", "E", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 45,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 8,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 46,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 9,
+      "codes": ["E", "A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 47,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 9,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 48,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 9,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 49,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 9,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 50,
+      "season_id": 1,
+      "episode": 6,
+      "queen_id": 9,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 51,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 9,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 52,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 9,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 53,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 10,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 54,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 11,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 55,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 11,
+      "codes": ["E", "A"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 56,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 11,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 57,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 11,
+      "codes": ["B", "G"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 58,
+      "season_id": 1,
+      "episode": 5,
+      "queen_id": 11,
+      "codes": ["D", "C", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 59,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 11,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 60,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 11,
+      "codes": "E",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 61,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 12,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 62,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 12,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 63,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 12,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 64,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 12,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 65,
+      "season_id": 1,
+      "episode": 6,
+      "queen_id": 12,
+      "codes": ["B", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 66,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 12,
+      "codes": ["D", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 67,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 12,
+      "codes": ["A", "E", "E", "E", "E", "E", "E", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 68,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 13,
+      "codes": ["D", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 69,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 13,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 70,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 13,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 71,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 13,
+      "codes": ["E", "B"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 72,
+      "season_id": 1,
+      "episode": 5,
+      "queen_id": 13,
+      "codes": ["B", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 73,
+      "season_id": 1,
+      "episode": 7,
+      "queen_id": 13,
+      "codes": ["B", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 74,
+      "season_id": 1,
+      "episode": 8,
+      "queen_id": 13,
+      "codes": ["D", "E", "E", "E", "E", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 75,
+      "season_id": 1,
+      "episode": 1,
+      "queen_id": 14,
+      "codes": ["A", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 76,
+      "season_id": 1,
+      "episode": 2,
+      "queen_id": 14,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 77,
+      "season_id": 1,
+      "episode": 3,
+      "queen_id": 14,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 78,
+      "season_id": 1,
+      "episode": 4,
+      "queen_id": 14,
+      "codes": ["D", "E"],
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    },
+    {
+      "id": 79,
+      "season_id": 1,
+      "episode": 5,
+      "queen_id": 14,
+      "codes": "B",
+      "entered_at": "2026-02-28T21:23:47.437617+00:00",
+      "entered_by": null
+    }
+  ],
+  "players": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "auth_id": null,
+      "display_name": "Mary Grace",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "auth_id": null,
+      "display_name": "Jordan",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "auth_id": null,
+      "display_name": "Evan",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000005",
+      "auth_id": null,
+      "display_name": "Matthew",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000006",
+      "auth_id": null,
+      "display_name": "Meredith",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000007",
+      "auth_id": null,
+      "display_name": "Mikayla",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000008",
+      "auth_id": null,
+      "display_name": "Mere",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000009",
+      "auth_id": null,
+      "display_name": "Emilee",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000010",
+      "auth_id": null,
+      "display_name": "Marci",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000011",
+      "auth_id": null,
+      "display_name": "Gaetan",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000012",
+      "auth_id": null,
+      "display_name": "Andi",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000013",
+      "auth_id": null,
+      "display_name": "Emma",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000014",
+      "auth_id": null,
+      "display_name": "Frankie",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000015",
+      "auth_id": null,
+      "display_name": "Cabell",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000016",
+      "auth_id": null,
+      "display_name": "Ellie",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000017",
+      "auth_id": null,
+      "display_name": "Britt",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000018",
+      "auth_id": null,
+      "display_name": "Nadine",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000019",
+      "auth_id": null,
+      "display_name": "Haley",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000020",
+      "auth_id": null,
+      "display_name": "Jeri",
+      "is_admin": false,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "auth_id": "5f7ac31c-0285-4abf-95a9-1ddaf6c4bfc7",
+      "display_name": "Jill",
+      "is_admin": true,
+      "created_at": "2026-02-28T21:23:47.437617+00:00"
+    }
+  ],
+  "team_submissions": [
+    {
+      "id": 1,
+      "player_id": "00000000-0000-0000-0000-000000000001",
+      "season_id": 1,
+      "queen_ids": [7, 8, 9, 12, 13],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 2,
+      "player_id": "00000000-0000-0000-0000-000000000002",
+      "season_id": 1,
+      "queen_ids": [4, 8, 12, 13, 14],
+      "winner_pick": 7,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 3,
+      "player_id": "00000000-0000-0000-0000-000000000003",
+      "season_id": 1,
+      "queen_ids": [4, 8, 12, 13, 14],
+      "winner_pick": 7,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 4,
+      "player_id": "00000000-0000-0000-0000-000000000004",
+      "season_id": 1,
+      "queen_ids": [1, 6, 7, 8, 11],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 5,
+      "player_id": "00000000-0000-0000-0000-000000000005",
+      "season_id": 1,
+      "queen_ids": [1, 4, 7, 9, 13],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 6,
+      "player_id": "00000000-0000-0000-0000-000000000006",
+      "season_id": 1,
+      "queen_ids": [3, 7, 8, 9, 12],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 7,
+      "player_id": "00000000-0000-0000-0000-000000000007",
+      "season_id": 1,
+      "queen_ids": [4, 5, 8, 12, 13],
+      "winner_pick": 7,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 8,
+      "player_id": "00000000-0000-0000-0000-000000000008",
+      "season_id": 1,
+      "queen_ids": [1, 7, 9, 11, 14],
+      "winner_pick": 8,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 9,
+      "player_id": "00000000-0000-0000-0000-000000000009",
+      "season_id": 1,
+      "queen_ids": [1, 3, 11, 12, 13],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 10,
+      "player_id": "00000000-0000-0000-0000-000000000010",
+      "season_id": 1,
+      "queen_ids": [7, 8, 9, 10, 12],
+      "winner_pick": 11,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 11,
+      "player_id": "00000000-0000-0000-0000-000000000011",
+      "season_id": 1,
+      "queen_ids": [1, 5, 8, 9, 13],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 12,
+      "player_id": "00000000-0000-0000-0000-000000000012",
+      "season_id": 1,
+      "queen_ids": [1, 10, 12, 13, 14],
+      "winner_pick": 7,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 13,
+      "player_id": "00000000-0000-0000-0000-000000000013",
+      "season_id": 1,
+      "queen_ids": [3, 4, 9, 13, 14],
+      "winner_pick": 7,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 14,
+      "player_id": "00000000-0000-0000-0000-000000000014",
+      "season_id": 1,
+      "queen_ids": [3, 8, 9, 10, 13],
+      "winner_pick": 4,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 15,
+      "player_id": "00000000-0000-0000-0000-000000000015",
+      "season_id": 1,
+      "queen_ids": [5, 8, 10, 11, 13],
+      "winner_pick": 7,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 16,
+      "player_id": "00000000-0000-0000-0000-000000000016",
+      "season_id": 1,
+      "queen_ids": [1, 5, 7, 11, 14],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 17,
+      "player_id": "00000000-0000-0000-0000-000000000017",
+      "season_id": 1,
+      "queen_ids": [2, 3, 7, 9, 12],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 18,
+      "player_id": "00000000-0000-0000-0000-000000000018",
+      "season_id": 1,
+      "queen_ids": [2, 6, 7, 9, 14],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 19,
+      "player_id": "00000000-0000-0000-0000-000000000019",
+      "season_id": 1,
+      "queen_ids": [1, 3, 9, 10, 12],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    },
+    {
+      "id": 20,
+      "player_id": "00000000-0000-0000-0000-000000000020",
+      "season_id": 1,
+      "queen_ids": [3, 5, 9, 10, 13],
+      "winner_pick": null,
+      "submitted_at": "2026-02-28T21:23:47.437617+00:00",
+      "league_id": 1
+    }
+  ],
+  "episodes": [
+    {
+      "id": 1,
+      "season_id": 1,
+      "number": 1,
+      "title": "Episode 1",
+      "aired": true,
+      "summary": "Nini Coco dominates with a Maxi win (D+B = 13 pts). Kenya Pleaser scores big with E+A+E."
+    },
+    {
+      "id": 2,
+      "season_id": 1,
+      "number": 2,
+      "title": "Episode 2",
+      "aired": true,
+      "summary": "Jane Don't sweeps with E+E+D (12 pts). Mia Starr wins Mini with E+A."
+    },
+    {
+      "id": 3,
+      "season_id": 1,
+      "number": 3,
+      "title": "Episode 3",
+      "aired": true,
+      "summary": "Juicy Love Dion wins the Maxi (D = 10 pts). Darlene Mitchell wins Mini (A = 5 pts)."
+    },
+    {
+      "id": 4,
+      "season_id": 1,
+      "number": 4,
+      "title": "Episode 4",
+      "aired": true,
+      "summary": "Vita VonTesse Starr scores D+E (11 pts). Several G penalties for feuding queens."
+    },
+    {
+      "id": 5,
+      "season_id": 1,
+      "number": 5,
+      "title": "Episode 5",
+      "aired": true,
+      "summary": "Juicy Love Dion EXPLODES — D + 5×E + B = 18 pts! Mia Starr also scores big with D+C+B."
+    },
+    {
+      "id": 6,
+      "season_id": 1,
+      "number": 6,
+      "title": "Episode 6",
+      "aired": true,
+      "summary": "Athena Dion rebounds with D+B+E+E (15 pts). Steady episode across the remaining queens."
+    },
+    {
+      "id": 7,
+      "season_id": 1,
+      "number": 7,
+      "title": "Episode 7",
+      "aired": true,
+      "summary": "Myki Meeks scores D+E (11 pts). Jane Don't and Darlene Mitchell both earn A+E."
+    },
+    {
+      "id": 8,
+      "season_id": 1,
+      "number": 8,
+      "title": "Episode 8",
+      "aired": true,
+      "summary": "Nini Coco explodes with D+5×E (15 pts)! Myki Meeks also massive — A+8×E (13 pts)."
+    },
+    {
+      "id": 9,
+      "season_id": 1,
+      "number": 9,
+      "title": "Episode 9",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 10,
+      "season_id": 1,
+      "number": 10,
+      "title": "Episode 10",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 11,
+      "season_id": 1,
+      "number": 11,
+      "title": "Episode 11",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 12,
+      "season_id": 1,
+      "number": 12,
+      "title": "Episode 12",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 13,
+      "season_id": 1,
+      "number": 13,
+      "title": "Episode 13",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 14,
+      "season_id": 1,
+      "number": 14,
+      "title": "Episode 14",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 15,
+      "season_id": 1,
+      "number": 15,
+      "title": "Episode 15",
+      "aired": false,
+      "summary": null
+    },
+    {
+      "id": 16,
+      "season_id": 1,
+      "number": 16,
+      "title": "FINALE",
+      "aired": false,
+      "summary": null
+    }
+  ],
+  "scoring_rules": [
+    {
+      "code": "E",
+      "points": 1,
+      "label": "Makes Ru laugh / Acrobatic / Winning bestie",
+      "emoji": "😂",
+      "accumulates": true,
+      "is_seasonal": false,
+      "short_label": "Ru Laugh"
+    },
+    {
+      "code": "C",
+      "points": 2,
+      "label": "Wig snatch / Clothing reveal",
+      "emoji": "💇",
+      "accumulates": true,
+      "is_seasonal": false,
+      "short_label": "Wig/Reveal"
+    },
+    {
+      "code": "D",
+      "points": 10,
+      "label": "Maxi challenge winner",
+      "emoji": "🏆",
+      "accumulates": false,
+      "is_seasonal": false,
+      "short_label": "Maxi Win"
+    },
+    {
+      "code": "A",
+      "points": 5,
+      "label": "Mini challenge — top queen",
+      "emoji": "✨",
+      "accumulates": false,
+      "is_seasonal": false,
+      "short_label": "Mini Win"
+    },
+    {
+      "code": "B",
+      "points": 3,
+      "label": "Safe / Lip sync winner",
+      "emoji": "💋",
+      "accumulates": false,
+      "is_seasonal": false,
+      "short_label": "Safe/Lipsync"
+    },
+    {
+      "code": "F",
+      "points": -2,
+      "label": "Relying on body / Loses wig / Nip slip",
+      "emoji": "😬",
+      "accumulates": false,
+      "is_seasonal": false,
+      "short_label": "Nip Slip"
+    },
+    {
+      "code": "G",
+      "points": -1,
+      "label": "Feuding queens",
+      "emoji": "👊",
+      "accumulates": false,
+      "is_seasonal": false,
+      "short_label": "Feuding"
+    },
+    {
+      "code": "H",
+      "points": 50,
+      "label": "You correctly picked the season winner",
+      "emoji": "👑",
+      "accumulates": false,
+      "is_seasonal": true,
+      "short_label": "Picked Winner"
+    },
+    {
+      "code": "I",
+      "points": 30,
+      "label": "Season winner is on your team",
+      "emoji": "⭐",
+      "accumulates": false,
+      "is_seasonal": true,
+      "short_label": "Winner On Team"
+    },
+    {
+      "code": "J",
+      "points": 25,
+      "label": "Miss Congeniality is on your team",
+      "emoji": "💝",
+      "accumulates": false,
+      "is_seasonal": true,
+      "short_label": "Miss Congeniality"
+    },
+    {
+      "code": "K",
+      "points": 20,
+      "label": "Your queen makes the finale",
+      "emoji": "🎭",
+      "accumulates": false,
+      "is_seasonal": true,
+      "short_label": "Made Finale"
+    }
+  ],
+  "league_scoring_rules": []
+}

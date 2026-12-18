@@ -2,6 +2,8 @@
   var sim_count = 1200;
   var selected_id = null;
   var cache = { key: null, value: null };
+  var proj = { text: null, data: null, loaded: false };
+  var model_cache = { key: null, value: null };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -141,6 +143,130 @@
       field_pool: field_pool, field_avg: field_avg, pot: pot, bonus: bonus,
       season_winner: cfg.seasonWinner || null, miss_congen: cfg.missCongen || null
     };
+  }
+
+  function rel_time(iso) {
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return 'unknown';
+    var s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return 'just now';
+    var mi = Math.round(s / 60);
+    if (mi < 60) return mi + ' min ago';
+    var h = Math.round(mi / 60);
+    if (h < 48) return h + ' h ago';
+    return Math.round(h / 24) + ' d ago';
+  }
+
+  function valid_proj(d) {
+    return !!(d && typeof d === 'object' && d.meta && typeof d.meta === 'object' && Array.isArray(d.leagues));
+  }
+
+  function load_proj() {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : null;
+    return fetch('projections.json', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (res) { return res.ok ? res.text() : null; })
+      .catch(function () { return null; })
+      .then(function (text) {
+        if (timer) clearTimeout(timer);
+        var data = null;
+        if (text) {
+          try { data = JSON.parse(text); } catch (e) { data = null; }
+          if (!valid_proj(data)) { data = null; text = null; }
+        }
+        var changed = text !== proj.text;
+        proj = { text: text, data: data, loaded: true };
+        return changed;
+      });
+  }
+
+  function proj_for_league(m) {
+    var d = proj.data;
+    if (!d) return null;
+    var ls = typeof state !== 'undefined' && state ? state.leagueSession : null;
+    var sid = ls && ls.seasonId != null ? Number(ls.seasonId) : null;
+    if (sid != null && d.meta.season_id != null && Number(d.meta.season_id) !== sid) return null;
+    var lid = ls && ls.leagueId != null ? Number(ls.leagueId) : null;
+    var lg = null;
+    d.leagues.forEach(function (l) { if (lid != null && Number(l.league_id) === lid) lg = l; });
+    if (!lg && lid == null && d.leagues.length === 1) lg = d.leagues[0];
+    if (!lg || !Array.isArray(lg.players)) return null;
+    return { meta: d.meta, league: lg, queens: Array.isArray(d.queens) ? d.queens : [] };
+  }
+
+  function match_player(row, players) {
+    var uuid = row.p && row.p._uuid != null ? String(row.p._uuid) : null;
+    var hit = null;
+    if (uuid) players.forEach(function (pl) { if (!hit && String(pl.player_id) === uuid) hit = pl; });
+    if (!hit) {
+      var nm = String(row.name == null ? '' : row.name).trim().toLowerCase();
+      var named = players.filter(function (pl) { return String(pl.name == null ? '' : pl.name).trim().toLowerCase() === nm; });
+      if (named.length === 1) hit = named[0];
+    }
+    if (hit && (!Array.isArray(hit.final_samples) || !hit.final_samples.length)) return null;
+    return hit;
+  }
+
+  function model_sim(m, pj) {
+    var key = [proj.text ? proj.text.length : 0, pj.meta.generated_at, pj.meta.input_stamp, m.rows.map(function (r) { return r.id + ':' + r.total + ':' + (r.p._uuid || ''); }).join('|')].join('#');
+    if (model_cache.key === key) return model_cache.value;
+    var n = m.rows.length;
+    var matched = m.rows.map(function (r) { return match_player(r, pj.league.players); });
+    var n_matched = matched.filter(function (x) { return x; }).length;
+    if (!n_matched) { model_cache = { key: key, value: null }; return null; }
+    var sims = Infinity;
+    matched.forEach(function (pl) { if (pl) sims = Math.min(sims, pl.final_samples.length); });
+    var heur = null;
+    if (n_matched < n) heur = run_sim(m);
+    var fin = m.rows.map(function (r, i) {
+      var arr = new Float32Array(sims);
+      var pl = matched[i];
+      for (var s = 0; s < sims; s++) {
+        var v;
+        if (pl) v = Number(pl.final_samples[s]);
+        else v = heur && heur.fin[i] && heur.fin[i].length ? heur.fin[i][s % heur.fin[i].length] : r.total;
+        arr[s] = isFinite(v) ? v : r.total;
+      }
+      return arr;
+    });
+    var res = m.rows.map(function () { return [0, 0, 0, 0]; });
+    for (var s2 = 0; s2 < sims; s2++) {
+      for (var i = 0; i < n; i++) {
+        var place = 1;
+        for (var o = 0; o < n; o++) if (fin[o][s2] > fin[i][s2]) place++;
+        if (place <= 3) res[i][place]++;
+      }
+    }
+    var out = res.map(function (c) {
+      var p1 = c[1] / sims, p2 = c[2] / sims, p3 = c[3] / sims;
+      return [0, p1, p2, p3, p1 + p2 + p3];
+    });
+    var mean_final = fin.map(function (a, i) {
+      var pl = matched[i];
+      if (pl && isFinite(pl.exp_final)) return Number(pl.exp_final);
+      var t = 0;
+      for (var s3 = 0; s3 < sims; s3++) t += a[s3];
+      return t / sims;
+    });
+    var qexp = {};
+    pj.queens.forEach(function (q) { if (q && q.queen_id != null && isFinite(q.exp_remaining_points)) qexp[q.queen_id] = Number(q.exp_remaining_points); });
+    var value = { res: out, sims: sims, fin: fin, mean_final: mean_final, qexp: qexp, matched: n_matched, total: n, meta: pj.meta };
+    model_cache = { key: key, value: value };
+    return value;
+  }
+
+  function render_source(sim) {
+    if (!sim || !sim.meta) return '<div class="ol-src">Quick estimate · in-app simulation</div>';
+    var t = 'Statistical model · updated ' + esc(rel_time(sim.meta.generated_at)) + ' · ' + sim.sims + ' simulations';
+    if (sim.matched < sim.total) t += ' · ' + (sim.total - sim.matched) + ' player(s) on quick estimate';
+    return '<div class="ol-src ol-src-model">' + t + '</div>';
+  }
+
+  function render_behind(m, sim) {
+    if (!sim || !sim.meta || sim.meta.aired_episodes == null) return '';
+    var mod = Number(sim.meta.aired_episodes);
+    if (!isFinite(mod) || mod === m.aired) return '';
+    return '<div class="ol-behind">Projection is ' + (mod < m.aired ? 'behind' : 'ahead') + ': model has ' + mod + ' episodes aired, the app has ' + m.aired + '</div>';
   }
 
   function max_possible(m, r) {
@@ -447,7 +573,7 @@
       h += '<div class="ol-pin"><span class="ol-pin-n">' + esc(r.name) + '</span><span class="ol-sub">proj #' + rank_proj + ', ~' + fmt(sim.mean_final[ri]) + ' pts</span>' +
         '<span class="ol-pin-v">' + [1, 2, 3].map(function (p) { return ordinal(p) + ' ' + pct(sim.res[ri][p]); }).join(' · ') + '</span></div>';
     }
-    h += '<div class="ol-note">Top ' + br.size + ' by projected score from ' + sim.sims + ' seeded runs; % is head-to-head win rate. Tap a name to switch player.</div>';
+    h += '<div class="ol-note">Top ' + br.size + ' by projected score from ' + sim.sims + (sim.meta ? ' model simulations;' : ' seeded runs;') + ' % is head-to-head win rate. Tap a name to switch player.</div>';
     return h + '</div>';
   }
 
@@ -455,7 +581,10 @@
     var out = {};
     var ids = an.alive_team;
     var gap = Math.max(0, pl.gap);
-    var ws = ids.map(function (id) { return Math.max(0.1, m.qinfo[id].ability); });
+    var ws = ids.map(function (id) {
+      var ex = m.qexp && m.qexp[id] != null ? m.qexp[id] : null;
+      return Math.max(0.1, ex != null ? ex : m.qinfo[id].ability);
+    });
     var sw = ws.reduce(function (s, v) { return s + v; }, 0);
     ids.forEach(function (id, i) { out[id] = sw > 0 ? Math.ceil(gap * ws[i] / sw) : 0; });
     return out;
@@ -509,7 +638,7 @@
     return m.rows[0] ? m.rows[0].id : null;
   }
 
-  window.render_outlook = function (el) {
+  function draw_outlook(el) {
     if (!el) return;
     var m;
     try { m = build_model(); } catch (err) {
@@ -529,14 +658,21 @@
     var sel = '<select class="ol-select" aria-label="Player">' + m.rows.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); })
       .map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sid ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>';
 
-    var html = '<div class="outlook">' + render_header(m, r, sel);
+    var sim = null;
+    if (m.has_teams) {
+      var pj = proj_for_league(m);
+      try { sim = pj ? model_sim(m, pj) : null; } catch (err2) { sim = null; }
+      if (!sim) sim = run_sim(m);
+      m.qexp = sim.qexp || null;
+    }
+
+    var html = '<div class="outlook">' + render_header(m, r, sel) + (m.has_teams ? render_source(sim) + render_behind(m, sim) : '');
     if (!m.has_teams) html += '<div class="ol-banner">No teams submitted yet; predictions start once teams are in.</div>';
     else if (m.aired === 0) html += '<div class="ol-banner">No episodes aired yet; projections use league-average scoring.</div>';
     if (m.finished) html += '<div class="ol-banner">Season finished. Final standings shown; season-end bonuses are only included if already in the totals.</div>';
     if (m.rows.length < 3) html += '<div class="ol-banner">Fewer than 3 players; some places are unavailable.</div>';
 
     if (m.has_teams) {
-      var sim = run_sim(m);
       var an = analyse(m, sim, r, ri);
       html += render_bracket(m, r, sim, ri) + render_queens(m, r, an);
     }
@@ -551,12 +687,22 @@
       var hit = m.rows.filter(function (x) { return String(x.id) === pid; })[0];
       if (!hit || hit.id === selected_id) return;
       selected_id = hit.id;
-      window.render_outlook(el);
+      draw_outlook(el);
     });
     var s = el.querySelector('.ol-select');
     if (s) s.addEventListener('change', function () {
       selected_id = isNaN(Number(s.value)) ? s.value : Number(s.value);
-      window.render_outlook(el);
+      draw_outlook(el);
     });
+  }
+
+  window.render_outlook = function (el) {
+    if (!el) return;
+    var was_loaded = proj.loaded;
+    if (was_loaded) draw_outlook(el);
+    else el.innerHTML = '<div class="outlook"><div class="ol-muted">Loading outlook…</div></div>';
+    load_proj().then(function (changed) {
+      if (changed || !was_loaded) draw_outlook(el);
+    }).catch(function () { if (!was_loaded) draw_outlook(el); });
   };
 })();

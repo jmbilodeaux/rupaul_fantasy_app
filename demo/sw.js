@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v15';
+const cache_name = 'drag-race-v16';
 const precache = [
   './',
   './index.html',
@@ -41,6 +41,13 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (url.pathname.endsWith('/projections.json')) {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' }).catch(() => new Response('', { status: 404 }))
+    );
+    return;
+  }
 
   e.respondWith(
     fetch(e.request)
