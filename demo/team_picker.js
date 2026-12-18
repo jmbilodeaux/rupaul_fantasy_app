@@ -74,6 +74,18 @@
     return cache;
   }
 
+  window.load_team_status = load_status;
+
+  window.reset_team_status = function reset_team_status() {
+    cache = { uid: null, player: undefined, team: null };
+    ctx = null;
+  };
+
+  window.my_player_profile = function my_player_profile() {
+    const session = get_session();
+    return session && cache.uid === session.user.id ? cache.player || null : null;
+  };
+
   window.refresh_team_status = async function refresh_team_status() {
     try { await load_status(); } catch (e) { /* status stays as last known */ }
     return window.my_team_status();
@@ -105,15 +117,24 @@
     return typeof SEASON_CONFIG !== 'undefined' && !!SEASON_CONFIG.teamsLocked;
   }
 
+  function gate_active() {
+    return typeof state !== 'undefined' && state.phase === 'gate';
+  }
+
+  function gate_notice() {
+    return gate_active()
+      ? '<div class="tp_gate_notice">⚠️ You can only submit your team once, so pick wisely!</div>' : '';
+  }
+
   function header(title) {
     return `<div class="screen-header">
-      <button class="back-btn" data-act="back">←</button>
+      ${gate_active() ? '' : '<button class="back-btn" data-act="back">←</button>'}
       <div class="screen-title">${esc(title)}</div>
     </div>`;
   }
 
   function wrap(el, title, body) {
-    el.innerHTML = `<div class="team_picker">${header(title)}<div class="tp_body">${body}</div></div>`;
+    el.innerHTML = `<div class="team_picker">${header(title)}${gate_notice()}<div class="tp_body">${body}</div></div>`;
   }
 
   function bind(el, handlers) {
@@ -256,7 +277,8 @@
 
   async function refresh_app() {
     try { if (window.SB.refreshData) await window.SB.refreshData(); } catch (e) { /* non-fatal */ }
-    if (typeof window.renderAll === 'function') window.renderAll();
+    if (typeof window.renderAll === 'function' && !gate_active()) window.renderAll();
+    if (typeof window.on_team_changed === 'function' && !gate_active()) window.on_team_changed();
   }
 
   function start_picker(el, c, editing) {
@@ -429,13 +451,17 @@
       view_message(el, 'Pick my team', error_text(e).text); return;
     }
     if (!c.player) { await view_who(el); return; }
-    if (c.team) { view_locked(el, c); return; }
+    if (c.team) {
+      if (gate_active() && typeof window.on_gate_cleared === 'function') { window.on_gate_cleared(); return; }
+      view_locked(el, c); return;
+    }
     const admin = c.player.is_admin;
     if (teams_locked() && !admin) {
       wrap(el, 'Pick my team', `<div class="tp_card tp_center"><div class="tp_big">🔒</div>
         <div class="tp_h">Teams are locked</div>
-        <p class="tp_sub">The commissioner locked this season, so new teams can't be submitted.</p></div>`);
-      bind(el, { back: go_back });
+        <p class="tp_sub">The commissioner locked this season, so new teams can't be submitted.</p>
+        ${gate_active() ? '<button class="btn btn-primary tp_btn" data-act="skip">Continue to the app</button>' : ''}</div>`);
+      bind(el, { back: go_back, skip: () => show_app('leaderboard') });
       return;
     }
     if (!cast().length) { view_message(el, 'Pick my team', 'The cast has not been loaded yet.'); return; }

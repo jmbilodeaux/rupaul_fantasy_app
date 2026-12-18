@@ -4,8 +4,10 @@
 window.SB = (() => {
   let _sb = null;
   let _session = null;
-  let _leagueId = 1;
+  let _leagueId = null;
   let _seasonId = 1;
+  let _realtime_on = false;
+  let _auth_listening = false;
 
   // ── Client ───────────────────────────────────────────────────
   function clientFn() {
@@ -114,7 +116,7 @@ window.SB = (() => {
   // ── Apply data to globals ────────────────────────────────────
   async function applyData() {
     const sb = clientFn();
-    if (!sb) return false;
+    if (!sb || !_leagueId) return false;
     try {
       const [
         { data: season,      error: e1 },
@@ -130,14 +132,10 @@ window.SB = (() => {
         sb.from('show_queens').select('*').eq('season_id', _seasonId).order('sort_order'),
         sb.from('episode_queen_scores').select('*').eq('season_id', _seasonId),
         sb.from('players').select('*'),
-        _leagueId
-          ? sb.from('team_submissions').select('*').eq('season_id', _seasonId).eq('league_id', _leagueId)
-          : sb.from('team_submissions').select('*').eq('season_id', _seasonId),
+        sb.from('team_submissions').select('*').eq('season_id', _seasonId).eq('league_id', _leagueId),
         sb.from('episodes').select('*').eq('season_id', _seasonId).order('number'),
         sb.from('scoring_rules').select('*'),
-        _leagueId
-          ? sb.from('league_scoring_rules').select('*').eq('league_id', _leagueId)
-          : Promise.resolve({ data: [], error: null }),
+        sb.from('league_scoring_rules').select('*').eq('league_id', _leagueId),
       ]);
       if (e1 || e2 || e3 || e4 || e5 || e6 || e7) {
         console.warn('[SB] Load errors:', { e1, e2, e3, e4, e5, e6, e7, e8 });
@@ -150,9 +148,10 @@ window.SB = (() => {
       LEAGUE_PLAYERS = buildLeaguePlayers(players, teamSubs);
       SEASON_CONFIG  = buildSeasonConfig(season);
       EPISODES       = buildEpisodes(episodes);
+      if (!_realtime_on) { _realtime_on = true; setupRealtime(sb); }
       return true;
     } catch (err) {
-      console.warn('[SB] Load failed — using static data', err);
+      console.warn('[SB] load failed', err);
       return false;
     }
   }
@@ -172,21 +171,18 @@ window.SB = (() => {
   async function init() {
     const sb = clientFn();
     if (!sb) return false;
-
-    // Process any pending auth callback (magic link redirect)
     const { data: { session } } = await sb.auth.getSession();
     _session = session;
-
-    // Listen for future auth changes
-    sb.auth.onAuthStateChange(async (_event, newSession) => {
-      _session = newSession;
-      await applyData();
-      if (typeof window.onSupabaseUpdate === 'function') window.onSupabaseUpdate();
-    });
-
-    const ok = await applyData();
-    if (ok) setupRealtime(sb);
-    return ok;
+    if (!_auth_listening) {
+      _auth_listening = true;
+      sb.auth.onAuthStateChange((event, newSession) => {
+        _session = newSession;
+        if (event === 'SIGNED_OUT' && typeof window.on_auth_signed_out === 'function') {
+          setTimeout(() => window.on_auth_signed_out(), 0);
+        }
+      });
+    }
+    return true;
   }
 
   async function refreshData() {
@@ -223,18 +219,16 @@ window.SB = (() => {
     const sb = clientFn();
     if (!sb) return { error: { message: 'Supabase not configured' } };
     const { data, error } = await sb.auth.verifyOtp({ email, token: token.trim(), type: 'email' });
-    if (!error && data?.session) {
-      _session = data.session;
-      await applyData();
-    }
+    if (!error && data?.session) _session = data.session;
     return { data, error };
   }
 
   async function signOut() {
     const sb = clientFn();
-    if (!sb) return;
     _session = null;
-    return sb.auth.signOut();
+    _leagueId = null;
+    if (!sb) return;
+    try { await sb.auth.signOut(); } catch (e) { console.warn('[SB] sign out failed', e); }
   }
 
   async function postEpisodeScores(episode, queensCodes) {
@@ -262,34 +256,38 @@ window.SB = (() => {
       .eq('id', queenId);
   }
 
-  async function verifyLeague(joinCode, password) {
+  function first_row(data) {
+    return Array.isArray(data) ? data[0] || null : data || null;
+  }
+
+  async function myLeagues() {
     const sb = clientFn();
     if (!sb) return { data: null, error: { message: 'Supabase not configured' } };
-    const { data, error } = await sb.rpc('verify_league_password', {
-      p_join_code: joinCode,
-      p_password: password,
-    });
+    const { data, error } = await sb.rpc('my_leagues');
     if (error) return { data: null, error };
-    const row = data && data[0];
-    if (!row) return { data: null, error: { message: 'Invalid response' } };
-    return {
-      data: {
-        league_id: row.league_id,
-        season_id: row.season_id,
-        league_name: row.league_name,
-      },
-      error: null,
-    };
+    const rows = (data || []).map(r => ({ league_id: r.league_id, season_id: r.season_id, league_name: r.league_name }));
+    return { data: rows, error: null };
   }
 
-  async function getFirstLeague() {
+  async function joinLeagueByCode(joinCode) {
     const sb = clientFn();
     if (!sb) return { data: null, error: { message: 'Supabase not configured' } };
-    const { data, error } = await sb.from('leagues').select('id,season_id,name').order('id').limit(1);
-    return { data: data && data[0] ? data[0] : null, error };
+    const { data, error } = await sb.rpc('join_league', { p_join_code: joinCode });
+    if (error) return { data: null, error };
+    const row = first_row(data);
+    if (!row) return { data: null, error: { message: 'invalid_code' } };
+    return { data: { league_id: row.league_id, season_id: row.season_id, league_name: row.league_name }, error: null };
   }
 
-  async function createLeague(name, joinCode, password, rules) {
+  async function leagueJoinCode(leagueId) {
+    const sb = clientFn();
+    if (!sb) return { data: null, error: { message: 'Supabase not configured' } };
+    const { data, error } = await sb.rpc('league_join_code', { p_league_id: leagueId });
+    if (error) return { data: null, error };
+    return { data: typeof data === 'string' ? data : first_row(data)?.league_join_code || null, error: null };
+  }
+
+  async function createLeague(name, joinCode, rules) {
     const sb = clientFn();
     if (!sb || !_session) return { error: { message: 'Not authenticated' } };
     const { error: profile_err } = await sb.rpc('ensure_player', { p_display_name: null });
@@ -297,11 +295,12 @@ window.SB = (() => {
     const { data: created, error: leagueErr } = await sb.rpc('create_league', {
       p_name: name,
       p_join_code: joinCode,
-      p_password: password,
       p_season_id: _seasonId,
     });
     if (leagueErr) return { error: leagueErr };
-    const league = { id: created[0].league_id, season_id: created[0].season_id, name: created[0].league_name };
+    const row = first_row(created);
+    if (!row) return { error: { message: 'League was not created' } };
+    const league = { id: row.league_id, season_id: row.season_id, name: row.league_name, join_code: row.join_code || joinCode };
     // Insert custom rules if provided
     if (rules && rules.length) {
       const ruleRows = rules.map(r => ({
@@ -319,7 +318,7 @@ window.SB = (() => {
         sort_order: r.sort_order || 0,
       }));
       const { error: rulesErr } = await sb.from('league_scoring_rules').insert(ruleRows);
-      if (rulesErr) return { error: rulesErr };
+      if (rulesErr) return { data: league, error: null, rules_error: rulesErr };
     }
     return { data: league, error: null };
   }
@@ -361,7 +360,7 @@ window.SB = (() => {
   return {
     init, refreshData, recheckSession, getSession, getCurrentPlayer,
     signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
-    setLeague, verifyLeague, getFirstLeague, createLeague, updateLeagueRules, getLeagueRules,
+    setLeague, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
     client: clientFn,
   };
 })();

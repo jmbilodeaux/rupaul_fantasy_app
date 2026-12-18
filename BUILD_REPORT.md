@@ -25,6 +25,15 @@
 - Menu: Pick My Team, Season Setup; My Team banner prompts picking; SW cache v12
 - Owner steps: run 00006 then 00007; link own player row as admin; redeploy edge function; enable Pages; add Pages URL to Supabase Auth redirects
 
+## Round 4
+- Login-first flow: sign up / log in (email code) -> join league by CODE only (no password) -> Pick my team (one-time warning) -> full app; commissioners and league creators are not gated
+- Preview mode and league password removed; league membership stored server-side (second device auto-enters after sign-in)
+- Join code shown to owner/admin in League Info with Copy and after creating a league
+- Co-commissioners are managed only in `supabase/commissioners.sql` (email list; auto-promotes at signup)
+- Fixed: failed create-league entered a bogus empty league with no tab bar; tab bar now controlled by one phase function; empty-league state; stale localStorage handling
+- Migration 00008 (membership, join_league, my_leagues, create_league without password, league_join_code, commissioner_emails)
+- Owner steps: run 00008, edit and run commissioners.sql, then push client
+
 ## Bugs fixed
 - `#screen-chat {display:flex}` overrode tab hiding and covered every screen (blank app)
 - Debug title (`HAS SESSION`/`NO SESSION`), boot error screen, duplicate static join form

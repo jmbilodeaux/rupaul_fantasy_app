@@ -14,7 +14,10 @@ let state = {
   queens: [],  // populated in init() after data loads
   leagueSession:  null,     // { leagueId, seasonId, leagueName } once joined
   showMeatball:   false,    // meatball menu open state
-  preview:        false,    // read-only preview of the league (no sign-in)
+  phase:          'loading', // loading | error | auth | join | gate | app
+  my_leagues:     [],
+  league_owner:   false,
+  league_code:    null,
 };
 
 function current_player() {
@@ -22,9 +25,46 @@ function current_player() {
 }
 
 function is_commissioner() {
-  if (state.preview) return false;
   if (!window.SUPABASE_CONFIG?.url) return true;
-  return !!current_player()?.isAdmin;
+  const profile = typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
+  return !!(current_player()?.isAdmin || profile?.is_admin);
+}
+
+function is_league_manager() {
+  return is_commissioner() || state.league_owner;
+}
+
+function set_phase(phase) {
+  state.phase = phase;
+  const app = document.querySelector('.app');
+  if (app) app.dataset.phase = phase;
+  if (phase !== 'app') closeMeatballMenu();
+  update_app_bar();
+  update_team_banner();
+}
+
+function show_screen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+
+function update_team_banner() {
+  const el = document.getElementById('team-banner');
+  if (!el) return;
+  const status = typeof my_team_status === 'function' ? my_team_status() : 'locked';
+  const show = state.phase === 'app' && !!window.SUPABASE_CONFIG?.url && is_league_manager()
+    && ['needs_team', 'no_profile'].includes(status);
+  el.classList.toggle('show', show);
+}
+
+function empty_state_html(msg) {
+  const status = typeof my_team_status === 'function' ? my_team_status() : 'locked';
+  const can_pick = !!window.SUPABASE_CONFIG?.url && ['needs_team', 'no_profile'].includes(status);
+  return `<div class="empty_state">
+    <div class="empty_state_icon">👑</div>
+    <div class="empty_state_title">No teams yet</div>
+    <div class="empty_state_sub">${msg}</div>
+    ${can_pick ? `<button class="btn btn-primary" onclick="renderMeatballSection('pick-team')">Pick my team</button>` : ''}
+  </div>`;
 }
 
 function default_viewing_player() {
@@ -130,6 +170,16 @@ function renderLeaderboard() {
   const pct    = Math.round((cfg.airedEpisodes / cfg.totalEpisodes) * 100);
   const activeCount = getActiveQueens().length;
 
+  if (!LEAGUE_PLAYERS.length) {
+    document.getElementById('screen-leaderboard').innerHTML = `
+      <div class="screen-header">
+        <div class="header-title">🏁 Leaderboard</div>
+        <div class="header-sub">${cfg.name} · Ep ${cfg.airedEpisodes}/${cfg.totalEpisodes} · ${activeCount} queens remaining</div>
+      </div>
+      ${empty_state_html('Pick yours in My Team to get started.')}`;
+    return;
+  }
+
   document.getElementById('screen-leaderboard').innerHTML = `
     <div class="screen-header">
       <div class="header-title">🏁 Leaderboard</div>
@@ -182,7 +232,12 @@ function renderLeaderboard() {
 // ── Screen: My Team ───────────────────────────────────────────
 function renderMyTeam() {
   const player = LEAGUE_PLAYERS.find(p => p.id === state.viewingPlayer) || LEAGUE_PLAYERS[0];
-  if (!player) { document.getElementById('screen-myteam').innerHTML = ''; return; }
+  if (!player) {
+    document.getElementById('screen-myteam').innerHTML = `
+      <div class="screen-header"><div class="header-title">👑 My Team</div></div>
+      ${empty_state_html('Teams show up here as soon as players lock theirs in.')}`;
+    return;
+  }
   const me     = current_player();
   const is_me  = !!me && me.id === player.id;
   const total  = playerTotal(player);
@@ -473,6 +528,13 @@ function renderTeams() {
     ? `Players with ${getQueen(filter)?.name} (${displayed.length})`
     : `All ${LEAGUE_PLAYERS.length} players`;
 
+  if (!LEAGUE_PLAYERS.length) {
+    document.getElementById('screen-teams').innerHTML = `
+      <div class="screen-header"><div class="header-title">👥 All Teams</div></div>
+      ${empty_state_html('Teams show up here as soon as players lock theirs in.')}`;
+    return;
+  }
+
   document.getElementById('screen-teams').innerHTML = `
     <div class="screen-header">
       <div class="header-title">👥 All Teams</div>
@@ -753,6 +815,7 @@ async function confirmEliminate(queenId) {
 
 // ── Navigation ────────────────────────────────────────────────
 function switchTab(tab) {
+  if (state.phase !== 'app') return;
   state.currentTab = tab;
   document.querySelectorAll('.tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -799,7 +862,7 @@ function toggleEpisode(num) {
 
 // Called by supabase-client.js when real-time data changes arrive
 window.onSupabaseUpdate = () => {
-  if (!state.leagueSession) return;
+  if (!state.leagueSession || state.phase !== 'app') return;
   state.queens = SHOW_QUEENS.map(q => ({ ...q }));
   if (!LEAGUE_PLAYERS.some(p => p.id === state.viewingPlayer)) state.viewingPlayer = default_viewing_player();
   update_app_bar();
@@ -810,8 +873,9 @@ window.onSupabaseUpdate = () => {
 function update_app_bar() {
   const title = document.getElementById('app-bar-title');
   const badge = document.getElementById('app-bar-badge');
-  if (title) title.textContent = state.leagueSession?.leagueName || 'Drag Race Fantasy';
-  if (badge) badge.textContent = state.preview ? 'Preview' : is_commissioner() && window.SUPABASE_CONFIG?.url ? 'Commissioner' : '';
+  const in_league = state.phase === 'app' || state.phase === 'gate';
+  if (title) title.textContent = in_league && state.leagueSession?.leagueName ? state.leagueSession.leagueName : 'Drag Race Fantasy';
+  if (badge) badge.textContent = state.phase === 'app' && is_commissioner() && window.SUPABASE_CONFIG?.url ? 'Commissioner' : '';
 }
 
 function setupTabListeners() {
@@ -819,54 +883,3 @@ function setupTabListeners() {
     btn.onclick = () => switchTab(btn.dataset.tab);
   });
 }
-
-function show_join_screen() {
-  state.leagueSession = null;
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-join').classList.add('active');
-  document.querySelector('.tab-bar').style.display = 'none';
-  update_app_bar();
-  if (typeof renderLeagueJoin === 'function') renderLeagueJoin();
-}
-
-function enter_app() {
-  state.queens = SHOW_QUEENS.map(q => ({ ...q }));
-  state.viewingPlayer = default_viewing_player();
-  document.querySelector('.tab-bar').style.display = '';
-  document.getElementById('screen-join').classList.remove('active');
-  setupTabListeners();
-  update_app_bar();
-  switchTab('leaderboard');
-}
-
-// ── Boot ──────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', async () => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err));
-  }
-
-  await window.SB.init();
-
-  if (!window.SUPABASE_CONFIG?.url) {
-    state.leagueSession = { leagueId: 1, seasonId: 1, leagueName: 'Demo League' };
-    enter_app();
-    return;
-  }
-
-  let saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem('drfl_league_session') || 'null');
-  } catch (e) {
-    localStorage.removeItem('drfl_league_session');
-  }
-
-  if (saved?.leagueId) {
-    state.leagueSession = saved;
-    state.preview = !!saved.preview;
-    window.SB.setLeague(saved.leagueId, saved.seasonId);
-    await window.SB.refreshData();
-    enter_app();
-  } else {
-    show_join_screen();
-  }
-});

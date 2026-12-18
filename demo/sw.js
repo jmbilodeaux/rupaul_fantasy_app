@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v13';
+const cache_name = 'drag-race-v14';
 const precache = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const precache = [
   './app.js',
   './chat.js',
   './meatball.js',
+  './onboarding.js',
   './outlook.js',
   './outlook.css',
   './team_picker.js',

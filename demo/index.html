@@ -18,20 +18,26 @@
   <link rel="stylesheet" href="season_setup.css" />
 </head>
 <body>
-  <div class="app">
+  <div class="app" data-phase="loading">
     <header class="app-bar">
       <button class="meatball-btn" aria-label="Menu" onclick="toggleMeatballMenu()">&#8942;</button>
       <div class="app-bar-title" id="app-bar-title">Drag Race Fantasy</div>
       <div class="app-bar-badge" id="app-bar-badge"></div>
     </header>
 
+    <div id="team-banner" class="team_banner">
+      <span>You haven't picked your team yet.</span>
+      <button class="btn btn-primary" onclick="renderMeatballSection('pick-team')">Pick my team</button>
+    </div>
+
     <div id="meatball-backdrop" class="meatball-backdrop" onclick="closeMeatballMenu()"></div>
     <div id="meatball-menu" class="meatball-menu-panel"></div>
 
     <main class="screen-wrap">
+      <div class="screen active" id="screen-auth"></div>
       <div class="screen" id="screen-join"></div>
       <div class="screen" id="screen-settings"></div>
-      <div class="screen active" id="screen-leaderboard"></div>
+      <div class="screen" id="screen-leaderboard"></div>
       <div class="screen" id="screen-myteam"></div>
       <div class="screen" id="screen-teams"></div>
       <div class="screen" id="screen-queens"></div>
@@ -62,5 +68,6 @@
   <script src="team_picker.js"></script>
   <script src="season_setup.js"></script>
   <script src="meatball.js"></script>
+  <script src="onboarding.js"></script>
 </body>
 </html>
