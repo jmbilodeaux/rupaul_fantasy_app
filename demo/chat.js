@@ -21,7 +21,7 @@ function getChatClient() {
 }
 
 function chat_is_live() {
-  return !!window.SUPABASE_CONFIG?.url;
+  return !!window.SUPABASE_CONFIG?.url && !state.sample;
 }
 
 function chat_league() {
@@ -243,6 +243,7 @@ function scrollChatToBottom() {
 }
 
 function chat_block_reason() {
+  if (state.sample) return 'Join a league to chat.';
   if (!chat_is_live()) return '';
   if (!window.SB?.getSession()) return 'Sign in to chat.';
   if (chat_league() == null) return 'Join a league to chat.';
@@ -274,7 +275,7 @@ async function renderChat() {
   screen.innerHTML = `
     <div class="screen-header chat-head">
       <div class="header-title">💬 League Chat</div>
-      <div class="header-sub">${live ? (block ? 'Read-only' : `Chatting as ${escapeHtml(profile.display_name)}`) : 'Demo mode — messages are local only'}</div>
+      <div class="header-sub">${live ? (block ? 'Read-only' : `Chatting as ${escapeHtml(profile.display_name)}`) : (state.sample ? 'Sample chat — join a league to talk' : 'Demo mode — messages are local only')}</div>
     </div>
     <div id="chat-status" class="chat-status"></div>
     <div id="chat-message-list" class="chat-list">

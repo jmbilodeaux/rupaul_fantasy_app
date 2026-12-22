@@ -92,6 +92,7 @@
   };
 
   window.my_team_status = function my_team_status() {
+    if (typeof state !== 'undefined' && state.sample) return 'locked';
     const session = get_session();
     if (!session) return 'signed_out';
     const uid = session.user.id;

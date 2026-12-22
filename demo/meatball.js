@@ -36,7 +36,13 @@ function renderMeatballMenu() {
     ${item('switch_league()', '🔁 Switch league')}
     ${item('sign_out()', '🚪 Sign out')}` : '';
   let html = '';
-  if (phase === 'app') {
+  if (phase === 'app' && state.sample) {
+    html = `
+      ${item('switch_league()', '🔑 Join a league')}
+      ${item("renderMeatballSection('settings')", '⚙️ Scoring Rules')}
+      ${item("renderMeatballSection('create-league')", '➕ Create a League')}
+      ${account_items}`;
+  } else if (phase === 'app') {
     html = `
       ${item("renderMeatballSection('pick-team')", '🎯 Pick My Team')}
       ${item("renderMeatballSection('settings')", '⚙️ Scoring Rules')}
@@ -66,6 +72,7 @@ function renderMeatballMenu() {
 
 function renderMeatballSection(section) {
   if (!['app', 'gate', 'join'].includes(state.phase)) return;
+  if (state.sample && !['settings', 'account', 'create-league'].includes(section)) return;
   const screen = document.getElementById('screen-settings');
   show_screen('screen-settings');
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));

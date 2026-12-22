@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v16';
+const cache_name = 'drag-race-v17';
 const precache = [
   './',
   './index.html',
@@ -13,6 +13,9 @@ const precache = [
   './team_picker.css',
   './season_setup.js',
   './season_setup.css',
+  './sample.js',
+  './profile.js',
+  './profile.css',
   './data.js',
   './config.js',
   './supabase-client.js',

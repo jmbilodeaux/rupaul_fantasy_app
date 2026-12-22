@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="outlook.css" />
   <link rel="stylesheet" href="team_picker.css" />
   <link rel="stylesheet" href="season_setup.css" />
+  <link rel="stylesheet" href="profile.css" />
 </head>
 <body>
   <div class="app" data-phase="loading">
@@ -28,6 +29,11 @@
     <div id="team-banner" class="team_banner">
       <span>You haven't picked your team yet.</span>
       <button class="btn btn-primary" onclick="renderMeatballSection('pick-team')">Pick my team</button>
+    </div>
+
+    <div id="sample-banner" class="sample_banner">
+      <span>Sample league. Look around; joining a league unlocks playing.</span>
+      <button class="btn btn-primary" onclick="switch_league()">Join a league</button>
     </div>
 
     <div id="meatball-backdrop" class="meatball-backdrop" onclick="closeMeatballMenu()"></div>
@@ -44,6 +50,7 @@
       <div class="screen" id="screen-episodes"></div>
       <div class="screen" id="screen-outlook"></div>
       <div class="screen" id="screen-chat"></div>
+      <div class="screen" id="screen-profile"></div>
     </main>
 
     <nav class="tab-bar">
@@ -53,6 +60,7 @@
       <button class="tab" data-tab="episodes"><span class="tab-icon">📺</span><span class="tab-label">Episodes</span></button>
       <button class="tab" data-tab="outlook"><span class="tab-icon">🔮</span><span class="tab-label">Outlook</span></button>
       <button class="tab" data-tab="chat"><span class="tab-icon">💬</span><span class="tab-label">Chat</span></button>
+      <button class="tab" data-tab="profile"><span class="tab-icon">👤</span><span class="tab-label">Profile</span></button>
     </nav>
 
     <div class="toast" id="toast"></div>
@@ -61,11 +69,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
   <script src="data.js"></script>
+  <script src="sample.js"></script>
   <script src="supabase-client.js"></script>
   <script src="app.js"></script>
   <script src="chat.js"></script>
   <script src="outlook.js"></script>
   <script src="team_picker.js"></script>
+  <script src="profile.js"></script>
   <script src="season_setup.js"></script>
   <script src="meatball.js"></script>
   <script src="onboarding.js"></script>

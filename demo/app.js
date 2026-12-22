@@ -18,6 +18,8 @@ let state = {
   my_leagues:     [],
   league_owner:   false,
   league_code:    null,
+  sample:         false,
+  profilePlayer:  null,
 };
 
 function current_player() {
@@ -25,6 +27,7 @@ function current_player() {
 }
 
 function is_commissioner() {
+  if (state.sample) return false;
   if (!window.SUPABASE_CONFIG?.url) return true;
   const profile = typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
   return !!(current_player()?.isAdmin || profile?.is_admin);
@@ -41,6 +44,7 @@ function set_phase(phase) {
   if (phase !== 'app') closeMeatballMenu();
   update_app_bar();
   update_team_banner();
+  if (typeof window.update_sample_banner === 'function') window.update_sample_banner();
 }
 
 function show_screen(id) {
@@ -834,6 +838,7 @@ function renderScreen(tab) {
     case 'teams':       renderTeams();       break;
     case 'episodes':    renderEpisodes();    break;
     case 'outlook':     render_outlook_tab(); break;
+    case 'profile':     window.render_profile(); break;
     // 'chat' is handled by chat.js which patches renderScreen
     // 'settings' is handled by meatball.js which patches renderScreen
   }

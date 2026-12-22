@@ -62,5 +62,14 @@
 - Hosting: not set up; pick a static host and domain, then add the URL to Supabase Auth redirect list
 - All changes uncommitted
 
-## Pinned open issue
-- Friend cannot sign in: "email confirmation error" (Supabase message: Error sending confirmation email) with several emails. Likely default Supabase SMTP (team-members-only, very low hourly limit) or a broken email template. Check Dashboard > Authentication > Logs; fix with custom SMTP (Authentication > Emails > SMTP Settings).
+## Pinned issue (resolved)
+- Resolved with Resend custom SMTP on dragfantasy.com plus code-only email templates. Original report: friend cannot sign in: "email confirmation error" (Supabase message: Error sending confirmation email) with several emails. Likely default Supabase SMTP (team-members-only, very low hourly limit) or a broken email template. Check Dashboard > Authentication > Logs; fix with custom SMTP (Authentication > Emails > SMTP Settings).
+
+## Round 5: join later, sample league, profile
+- Join screen: "Join later" opens a read-only sample league (no Supabase writes, not saved between visits)
+- Sample league: the existing 20-player season-in-progress data, with scoring, team picking, chat, commissioner tools and episode entry locked
+- Banner with "Join a league" shown on every sample screen; Join a league, Scoring Rules, Create a League stay in the menu
+- New Profile tab: per-player stats, best queen, season cards with placement, points, top queen and team
+- Sample history: Seasons 12 to 14 with real queen names; points and league placements are generated (seeded, stable per player)
+- Live leagues: Profile shows the current season now; past seasons appear as seasons are completed
+- Service worker cache bumped to v17

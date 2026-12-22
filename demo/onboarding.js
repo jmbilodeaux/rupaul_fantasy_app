@@ -30,6 +30,7 @@ function clear_saved_league() {
 }
 
 function start_league_session(session) {
+  state.sample = false;
   state.leagueSession = session;
   state.viewingPlayer = null;
   state.currentTab = 'leaderboard';
@@ -44,6 +45,8 @@ function start_league_session(session) {
 
 function reset_local_state() {
   clear_saved_league();
+  state.sample = false;
+  state.profilePlayer = null;
   state.leagueSession = null;
   state.viewingPlayer = null;
   state.currentTab = 'leaderboard';
@@ -190,6 +193,8 @@ async function after_sign_in() {
 }
 
 function show_join() {
+  if (state.sample && typeof window.reset_chat === 'function') window.reset_chat();
+  state.sample = false;
   state.leagueSession = null;
   set_phase('join');
   render_join();
@@ -214,6 +219,7 @@ function render_join(keep_input) {
         onkeydown="if(event.key==='Enter')join_with_code()" />
       <div id="inline-msg" class="auth_msg"></div>
       <button id="join-btn" class="btn btn-primary" style="width:100%" onclick="join_with_code()">Join league</button>
+      ${mine ? '' : '<button class="btn" style="width:100%" onclick="enter_sample()">Join later: explore a sample league</button>'}
       ${mine ? `<div class="section-label" style="align-self:stretch;padding:8px 0 0">YOUR LEAGUES</div>
         <div style="align-self:stretch">${mine}</div>` : ''}
       <button class="link-btn" onclick="renderMeatballSection('create-league')">Create a league</button>
