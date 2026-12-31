@@ -246,7 +246,7 @@ window.SB = (() => {
       emailRedirectTo: window.location.href.split('#')[0],
       shouldCreateUser: create_user !== false,
     };
-    if (name) options.data = { display_name: name };
+    if (name) options.data = { display_name: `${name.first} ${name.last}`.slice(0, 40), first_name: name.first, last_name: name.last };
     return sb.auth.signInWithOtp({ email, options });
   }
 

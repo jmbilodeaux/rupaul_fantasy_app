@@ -75,7 +75,7 @@
 - Service worker cache bumped to v17
 
 ## Round 6: name at sign-up
-- Sign-up / Log in tabs; sign-up asks for name and email, log in asks for email only
+- Sign-up / Log in tabs; sign-up asks for first name, last name and email, log in asks for email only
 - Name is stored with the account and becomes the player name automatically (00010_signup_name.sql: ensure_my_player)
-- Joining a league links the person to an unclaimed player of the same name that already has a team there; otherwise a new player is created
+- Joining a league links the person to an unclaimed player of the same full name (or the same first name if that player has no last name) that already has a team there; otherwise a new player is created
 - Log in with an unknown email says to sign up instead of creating an account

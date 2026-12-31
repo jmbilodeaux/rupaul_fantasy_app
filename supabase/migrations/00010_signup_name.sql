@@ -4,7 +4,8 @@
 -- Requires 00005-00008. The sign-up name is stored by the app in the
 -- auth user's metadata (display_name); these functions turn it into a
 -- players row and link it to an existing unclaimed player of the same
--- name when the user joins a league that already has that player.
+-- full name, or just the first name when the existing player has no last
+-- name, when the user joins a league that already has that player.
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION public.ensure_my_player()
@@ -72,6 +73,14 @@ BEGIN
        AND LOWER(TRIM(p.display_name)) = LOWER(TRIM(v_name))
        AND EXISTS (SELECT 1 FROM public.team_submissions ts
                     WHERE ts.player_id = p.id AND ts.league_id = v_league.id);
+    IF v_n = 0 THEN
+      SELECT count(*), (array_agg(p.id))[1] INTO v_n, v_match
+        FROM public.players p
+       WHERE p.auth_id IS NULL AND p.is_admin = false
+         AND LOWER(TRIM(p.display_name)) = LOWER(split_part(TRIM(v_name), ' ', 1))
+         AND EXISTS (SELECT 1 FROM public.team_submissions ts
+                      WHERE ts.player_id = p.id AND ts.league_id = v_league.id);
+    END IF;
     IF v_n = 1 THEN
       BEGIN
         DELETE FROM public.players WHERE id = v_mine;

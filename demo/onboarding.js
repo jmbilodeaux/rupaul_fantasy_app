@@ -1,6 +1,7 @@
 const saved_league_key = 'drfl_league_session';
 let auth_email = '';
-let auth_name = '';
+let auth_first = '';
+let auth_last = '';
 let auth_mode = 'signup';
 let pending_league = null;
 
@@ -126,8 +127,11 @@ function render_auth_email() {
       <p class="auth_hint">${auth_mode === 'signup'
         ? "Tell us your name and email. We'll send a code, no password needed."
         : "Enter your email and we'll send you a code."}</p>
-      ${auth_mode === 'signup' ? `<input id="auth-name" class="join-field" type="text" autocomplete="name"
-        autocapitalize="words" maxlength="40" placeholder="Your name (shown in your league)" value="${esc_html(auth_name)}"
+      ${auth_mode === 'signup' ? `<input id="auth-first" class="join-field" type="text" autocomplete="given-name"
+        autocapitalize="words" maxlength="30" placeholder="First name" value="${esc_html(auth_first)}"
+        onkeydown="if(event.key==='Enter')document.getElementById('auth-last').focus()" />
+      <input id="auth-last" class="join-field" type="text" autocomplete="family-name"
+        autocapitalize="words" maxlength="30" placeholder="Last name" value="${esc_html(auth_last)}"
         onkeydown="if(event.key==='Enter')document.getElementById('auth-email').focus()" />` : ''}
       <input id="auth-email" class="join-field" type="email" inputmode="email" autocomplete="email"
         autocapitalize="off" autocorrect="off" placeholder="Your email address" value="${esc_html(auth_email)}"
@@ -153,7 +157,8 @@ function render_auth_code() {
 }
 
 function set_auth_mode(mode) {
-  auth_name = (document.getElementById('auth-name')?.value || auth_name).trim();
+  auth_first = (document.getElementById('auth-first')?.value ?? auth_first).trim();
+  auth_last = (document.getElementById('auth-last')?.value ?? auth_last).trim();
   auth_email = (document.getElementById('auth-email')?.value || auth_email).trim();
   auth_mode = mode;
   render_auth_email();
@@ -162,14 +167,17 @@ function set_auth_mode(mode) {
 async function auth_send_code(resend) {
   if (!resend) {
     auth_email = (document.getElementById('auth-email')?.value || '').trim();
-    if (auth_mode === 'signup') auth_name = (document.getElementById('auth-name')?.value || '').trim().replace(/\s+/g, ' ');
+    if (auth_mode === 'signup') {
+      auth_first = (document.getElementById('auth-first')?.value || '').trim().replace(/\s+/g, ' ');
+      auth_last = (document.getElementById('auth-last')?.value || '').trim().replace(/\s+/g, ' ');
+    }
   }
-  if (auth_mode === 'signup' && auth_name.length < 2) { set_inline_msg('Enter your name.'); return; }
+  if (auth_mode === 'signup' && (!auth_first || !auth_last)) { set_inline_msg('Enter your first and last name.'); return; }
   if (!/^\S+@\S+\.\S+$/.test(auth_email)) { set_inline_msg('Enter a valid email address.'); return; }
   const btn = document.getElementById('auth-send-btn');
   if (btn) btn.disabled = true;
   const signing_up = auth_mode === 'signup';
-  const { error } = await window.SB.signInWithEmail(auth_email, signing_up ? auth_name : null, signing_up);
+  const { error } = await window.SB.signInWithEmail(auth_email, signing_up ? { first: auth_first, last: auth_last } : null, signing_up);
   if (error) {
     if (btn) btn.disabled = false;
     set_inline_msg(!signing_up && /signups not allowed|not allowed for otp/i.test(String(error.message))
@@ -342,7 +350,8 @@ async function sign_out() {
   await window.SB.signOut();
   reset_local_state();
   auth_email = '';
-  auth_name = '';
+  auth_first = '';
+  auth_last = '';
   show_auth();
 }
 
