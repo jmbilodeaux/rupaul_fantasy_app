@@ -140,8 +140,38 @@ function renderAccountPanel(screen) {
         <div style="color:var(--text-sub);margin-top:4px">${esc_html(session?.user?.email || '')}</div>
         ${is_commissioner() ? '<div style="color:var(--pink);font-size:12px;margin-top:4px">Commissioner</div>' : ''}
       </div>
+      ${profile ? `
+      <div class="card" style="padding:16px;margin-bottom:16px">
+        <div class="section-label" style="padding:0 0 8px">DISPLAY NAME</div>
+        <input id="account-name" class="join-field" type="text" maxlength="40" autocomplete="name"
+          value="${esc_html(profile.display_name)}" onkeydown="if(event.key==='Enter')save_account_name()" />
+        <div id="account-msg" class="auth_msg"></div>
+        <button id="account-save" class="btn btn-primary" style="width:100%" onclick="save_account_name()">Save changes</button>
+      </div>` : ''}
       <button class="btn" style="width:100%" onclick="sign_out()">Sign out</button>
     </div>`;
+}
+
+async function save_account_name() {
+  const profile = typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
+  const msg = document.getElementById('account-msg');
+  const say = (t) => { if (msg) msg.textContent = t || ''; };
+  const name = (document.getElementById('account-name')?.value || '').trim().replace(/\s+/g, ' ');
+  if (!profile) return;
+  if (name.length < 2) { say('Enter a name of at least 2 characters.'); return; }
+  if (name === profile.display_name) { say('No changes to save.'); return; }
+  const btn = document.getElementById('account-save');
+  if (btn) btn.disabled = true;
+  const sb = window.SB.client();
+  const { error } = await sb.from('players').update({ display_name: name }).eq('id', profile.id);
+  if (btn) btn.disabled = false;
+  if (error) { say('Could not save. Check your connection and try again.'); return; }
+  try { await sb.auth.updateUser({ data: { display_name: name } }); } catch (e) { /* metadata is best effort */ }
+  try { await window.refresh_team_status(); } catch (e) { /* keeps last known */ }
+  try { await window.SB.refreshData(); } catch (e) { /* keeps last known */ }
+  say('');
+  showToast('Name updated');
+  renderAccountPanel(document.getElementById('screen-settings'));
 }
 
 // ── League Info Panel ───────────────────────────────────────────────────────
