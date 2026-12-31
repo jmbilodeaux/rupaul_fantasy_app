@@ -8,6 +8,7 @@ let state = {
   viewingPlayer:  null,     // player whose team is shown on My Team; defaults to the signed-in player
   expandedEp:     null,
   adminModal:     false,
+  teamsOpen:      [],
   teamsFilter:    null,     // queen ID to filter teams by, or null for all
   pendingCodes:   {},
   editingEpisode: null,     // episode number being edited, or null for new
@@ -559,8 +560,27 @@ function renderTeams() {
       `;
     }).join('');
 
+    const open = state.teamsOpen.includes(p.id);
+    const detail = open ? `
+      <div class="team-detail">
+        ${p.team.map(qid => {
+          const q = getQueen(qid);
+          if (!q) return '';
+          const initials = q.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+          const is_pick = p.pickedWinner === qid;
+          return `<div class="team-detail-row ${q.eliminated ? 'elim' : ''}">
+            <span class="qf-dot" style="${dot_bg(q)}">${initials}</span>
+            <span class="team-detail-name">${esc_html(q.name)}${is_pick ? ' 👑' : ''}</span>
+            <span class="team-detail-note">${q.eliminated ? 'out' + (q.eliminatedEp ? ' ep ' + q.eliminatedEp : '') : ''}</span>
+            <span class="team-detail-pts">${queenTotal(q)}</span>
+          </div>`;
+        }).join('')}
+        ${p.pickedWinner ? `<div class="team-detail-pick">👑 Winner pick: ${esc_html(getQueen(p.pickedWinner)?.name || '?')}</div>` : ''}
+        <button class="team-detail-link" onclick="selectPlayer(${p.id}); switchTab('myteam')">Full breakdown →</button>
+      </div>` : '';
+
     return `
-      <div class="team-card ${isMe ? 'is-me' : ''}" onclick="selectPlayer(${p.id}); switchTab('myteam')">
+      <div class="team-card ${isMe ? 'is-me' : ''} ${open ? 'is-open' : ''}" onclick="toggleTeamOpen(${p.id})">
         <div class="team-card-left">
           <div class="team-rank-sm ${rank<=3?'medal':''}">${medal}</div>
           <div>
@@ -573,7 +593,7 @@ function renderTeams() {
           <div class="team-score-val ${rank<=3?'gold':''}">${p.total}</div>
           <div class="team-score-lbl">pts</div>
         </div>
-      </div>
+      </div>${detail}
     `;
   }).join('');
 
@@ -598,6 +618,13 @@ function renderTeams() {
     ${playerCards}
     <div style="height:20px"></div>
   `;
+}
+
+function toggleTeamOpen(id) {
+  const at = state.teamsOpen.indexOf(id);
+  if (at >= 0) state.teamsOpen.splice(at, 1);
+  else state.teamsOpen.push(id);
+  renderTeams();
 }
 
 function setTeamsFilter(queenId) {

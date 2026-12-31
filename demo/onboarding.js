@@ -38,6 +38,7 @@ function start_league_session(session) {
   state.viewingPlayer = null;
   state.currentTab = 'leaderboard';
   state.teamsFilter = null;
+  state.teamsOpen = [];
   state.expandedEp = null;
   state.league_owner = false;
   state.league_code = null;
@@ -54,6 +55,7 @@ function reset_local_state() {
   state.viewingPlayer = null;
   state.currentTab = 'leaderboard';
   state.teamsFilter = null;
+  state.teamsOpen = [];
   state.expandedEp = null;
   state.league_owner = false;
   state.league_code = null;

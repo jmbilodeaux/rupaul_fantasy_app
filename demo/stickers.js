@@ -95,6 +95,100 @@
     render_tray();
   }
 
+  async function ensure_loaded() {
+    if (!loaded) await load_items();
+    return loaded;
+  }
+
+  async function add_from_chat(src) {
+    close_sheet();
+    if (!(await ensure_loaded())) return;
+    if (items.some(s => s.data === src)) { showToast('Already in your stickers'); return; }
+    try {
+      const blob = await (await fetch(src)).blob();
+      const data = src.startsWith('data:image/webp') || src.startsWith('data:image/png') && src.length <= max_chars
+        ? src : await blob_to_data(blob);
+      if (!data) { showToast('That image is too large', true); return; }
+      if (await save_data(data)) { render_tray(); showToast('Added to your stickers'); }
+    } catch (e) { showToast('Could not add that sticker', true); }
+  }
+
+  window.add_chat_media_to_stickers = function add_chat_media_to_stickers(i) {
+    add_from_chat(media_srcs[i]);
+  };
+
+  let media_srcs = [];
+  let media_timer = null;
+  let media_pressed = false;
+
+  function open_media_menu(src, is_image) {
+    media_srcs = [src];
+    sheet(`
+      <h3>${is_image ? 'Photo' : 'Sticker'}</h3>
+      <button class="st_opt" onclick="add_chat_media_to_stickers(0)"><span class="st_ic">➕</span><span>Add to my stickers</span></button>
+      ${is_image ? '<button class="st_opt" onclick="view_chat_image(0)"><span class="st_ic">🔍</span><span>View larger</span></button>' : ''}
+      <button class="st_cancel" onclick="close_sticker_sheet()">Cancel</button>`);
+  }
+
+  window.view_chat_image = function view_chat_image(i) {
+    const src = media_srcs[i];
+    const el = sheet(`<img src="${src}" alt="" style="width:100%;max-height:75vh;object-fit:contain;border-radius:12px"><button class="st_cancel" onclick="close_sticker_sheet()">Close</button>`);
+    return el;
+  };
+
+  function bind_chat_media() {
+    const screen = document.getElementById('screen-chat');
+    if (!screen) return;
+    const target = e => e.target.closest('.chat-sticker, .chat-image');
+    screen.addEventListener('pointerdown', e => {
+      const el = target(e);
+      if (!el) return;
+      media_pressed = false;
+      media_timer = setTimeout(() => { media_pressed = true; open_media_menu(el.src, el.classList.contains('chat-image')); }, 450);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(t => screen.addEventListener(t, () => clearTimeout(media_timer)));
+    screen.addEventListener('contextmenu', e => { if (target(e)) e.preventDefault(); });
+    screen.addEventListener('click', e => {
+      const el = target(e);
+      if (!el || media_pressed) return;
+      if (el.classList.contains('chat-image')) { media_srcs = [el.src]; window.view_chat_image(0); }
+    });
+  }
+
+  async function image_to_chat(blob) {
+    let bmp;
+    try { bmp = await createImageBitmap(blob); } catch (e) { showToast('Could not read that image', true); return; }
+    let data = null;
+    for (const px of [640, 480, 360]) {
+      const sc = Math.min(1, px / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(bmp.width * sc));
+      cv.height = Math.max(1, Math.round(bmp.height * sc));
+      const c = cv.getContext('2d');
+      c.fillStyle = '#fff';
+      c.fillRect(0, 0, cv.width, cv.height);
+      c.drawImage(bmp, 0, 0, cv.width, cv.height);
+      const url = cv.toDataURL('image/jpeg', 0.72);
+      if (url.length <= 135000) { data = url; break; }
+    }
+    if (!data) { showToast('That image is too large', true); return; }
+    window.chat_send_image(data);
+  }
+
+  window.chat_pick_image = function chat_pick_image() {
+    file_input(false, files => { if (files[0]) image_to_chat(files[0]); });
+  };
+
+  document.addEventListener('paste', e => {
+    if (state.currentTab !== 'chat' || document.activeElement?.id !== 'chat-input') return;
+    const file = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile())[0];
+    if (!file) return;
+    e.preventDefault();
+    image_to_chat(file);
+  });
+
+  bind_chat_media();
+
   window.toggle_sticker_tray = function toggle_sticker_tray() {
     const el = tray_el();
     if (!el) return;

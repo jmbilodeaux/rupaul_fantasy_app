@@ -73,6 +73,23 @@ function chat_is_mine(msg) {
   return !!me && msg.player_id === me.id;
 }
 
+function chat_image_ok(data) {
+  return typeof data === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(data);
+}
+
+window.chat_send_image = function chat_send_image(data) {
+  const block = chat_block_reason();
+  if (block) { showToast(block, true); return; }
+  chat_pending_seq += 1;
+  const pending = {
+    id: null, local_id: 'l' + chat_pending_seq, chat_state: 'sending',
+    player_id: chat_my_profile().id, message: '', image: data, created_at: new Date().toISOString(),
+  };
+  (_chatMessages = _chatMessages || []).push(pending);
+  chat_refresh_list(false);
+  chat_insert(pending);
+};
+
 function chat_sticker_ok(data) {
   return typeof data === 'string' && /^data:image\/(webp|png);base64,[A-Za-z0-9+\/=]+$/.test(data);
 }
@@ -106,6 +123,8 @@ function renderChatMessage(msg) {
         ${!mine ? `<div class="chat-sender">${escapeHtml(name)}</div>` : ''}
         ${chat_sticker_ok(msg.sticker)
           ? `<img class="chat-sticker" src="${msg.sticker}" alt="sticker">`
+          : chat_image_ok(msg.image)
+          ? `<img class="chat-image" src="${msg.image}" alt="photo">`
           : `<div class="chat-bubble ${mine ? 'bubble-mine' : 'bubble-other'}">${escapeHtml(msg.message)}</div>`}
         ${meta}
       </div>
@@ -129,7 +148,7 @@ function chat_merge(rows) {
   rows.forEach(r => {
     if (have.has(r.id)) return;
     have.add(r.id);
-    const twin = mine_pending.findIndex(m => m.chat_state === 'sending' && m.player_id === r.player_id && m.message === r.message && (m.sticker || null) === (r.sticker || null));
+    const twin = mine_pending.findIndex(m => m.chat_state === 'sending' && m.player_id === r.player_id && m.message === r.message && (m.sticker || null) === (r.sticker || null) && (m.image || null) === (r.image || null));
     if (twin >= 0) list.splice(list.indexOf(mine_pending[twin]), 1);
     list.push(r);
   });
@@ -142,7 +161,7 @@ async function chat_fetch(after_id) {
   const league_id = chat_league();
   if (!sb || league_id == null) return { error: { message: 'no_league' } };
   let q = sb.from('chat_messages')
-    .select('id, league_id, season_id, player_id, message, sticker, created_at')
+    .select('id, league_id, season_id, player_id, message, sticker, image, created_at')
     .eq('league_id', league_id);
   q = after_id ? q.gt('id', after_id).order('id', { ascending: true }).limit(200)
                : q.order('id', { ascending: false }).limit(100);
@@ -302,7 +321,7 @@ async function renderChat() {
     </div>
     <div id="sticker-tray" class="sticker_tray"></div>
     <div class="chat-input-row">
-      ${live && !block ? '<button class="chat-sticker-btn" onclick="toggle_sticker_tray()" aria-label="Stickers">🙂</button>' : ''}
+      ${live && !block ? '<button class="chat-sticker-btn" onclick="chat_pick_image()" aria-label="Send a photo">📷</button><button class="chat-sticker-btn" onclick="toggle_sticker_tray()" aria-label="Stickers">🙂</button>' : ''}
       <input type="text" id="chat-input" class="login-email-input chat-input"
         placeholder="${block ? escapeHtml(block) : 'Say something…'}" maxlength="500" enterkeyhint="send"
         ${block ? 'disabled' : ''}
@@ -329,8 +348,9 @@ async function chat_insert(pending) {
       player_id: pending.player_id,
       message: pending.message,
       sticker: pending.sticker || null,
+      image: pending.image || null,
     })
-    .select('id, league_id, season_id, player_id, message, sticker, created_at')
+    .select('id, league_id, season_id, player_id, message, sticker, image, created_at')
     .single();
   const list = _chatMessages || [];
   const at = list.findIndex(m => m.local_id === pending.local_id);
@@ -418,6 +438,8 @@ async function sendChatMessage() {
     .bubble-other { background: var(--card); border: 1px solid var(--card-border); color: var(--text); border-bottom-left-radius: 4px; }
     .bubble-mine { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; border-bottom-right-radius: 4px; }
     .chat-time { font-size: 10px; color: var(--text-sub); padding: 0 6px; }
+    .chat-image { max-width: 220px; max-height: 280px; border-radius: 14px; display: block; object-fit: contain; background: rgba(255,255,255,0.04); }
+    .chat-sticker, .chat-image { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     .chat-sticker { width: 140px; height: 140px; object-fit: contain; display: block; }
     .chat-sticker-btn { flex-shrink: 0; width: 42px; border: none; border-radius: 10px; background: rgba(255,255,255,0.08); font-size: 20px; cursor: pointer; }
     .code-btn-label { display: block; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: normal; text-align: left; }

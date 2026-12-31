@@ -102,3 +102,5 @@
 - App asks the browser to keep its storage (navigator.storage.persist) to help the sign-in last
 - Sign-in opens the league with the newest season. A remembered league is only reused if no newer season exists among your leagues
 - Fixed a white band under the tab bar on iPhone: the app now fills the full screen on phones and the page background is dark
+- Chat: touch and hold a sticker or photo to add it to your stickers; camera button (and pasting) sends a photo or meme, shrunk to fit (migration 00016)
+- Teams tab: tap a player to expand their five queens with points, eliminations and winner pick; Full breakdown opens My Team
