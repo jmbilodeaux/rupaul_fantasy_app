@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v23';
+const cache_name = 'drag-race-v24';
 const precache = [
   './',
   './index.html',
@@ -44,7 +44,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(res => {
         if (res.ok) {
           const clone = res.clone();
