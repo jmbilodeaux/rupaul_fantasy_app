@@ -321,7 +321,7 @@ async function renderChat() {
     </div>
     <div id="sticker-tray" class="sticker_tray"></div>
     <div class="chat-input-row">
-      ${live && !block ? '<button class="chat-sticker-btn" onclick="chat_pick_image()" aria-label="Send a photo">📷</button><button class="chat-sticker-btn" onclick="toggle_sticker_tray()" aria-label="Stickers">🙂</button>' : ''}
+      ${live && !block ? '<button class="chat-sticker-btn" onclick="chat_pick_image()" aria-label="Send a photo">📷</button><button class="chat-sticker-btn" onclick="toggle_sticker_tray()" aria-label="Stickers"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h4.5"/><path d="M20 12.5c-4.5 0-7.5 2.5-7.5 7.5"/><path d="M20 12.5L12.5 20"/></svg></button>' : ''}
       <input type="text" id="chat-input" class="login-email-input chat-input"
         placeholder="${block ? escapeHtml(block) : 'Say something…'}" maxlength="500" enterkeyhint="send"
         ${block ? 'disabled' : ''}
@@ -441,7 +441,7 @@ async function sendChatMessage() {
     .chat-image { max-width: 220px; max-height: 280px; border-radius: 14px; display: block; object-fit: contain; background: rgba(255,255,255,0.04); }
     .chat-sticker, .chat-image { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     .chat-sticker { width: 140px; height: 140px; object-fit: contain; display: block; }
-    .chat-sticker-btn { flex-shrink: 0; width: 42px; border: none; border-radius: 10px; background: rgba(255,255,255,0.08); font-size: 20px; cursor: pointer; }
+    .chat-sticker-btn { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 42px; border: none; border-radius: 10px; background: rgba(255,255,255,0.08); font-size: 20px; cursor: pointer; }
     .code-btn-label { display: block; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: normal; text-align: left; }
   `;
   document.head.appendChild(style);
