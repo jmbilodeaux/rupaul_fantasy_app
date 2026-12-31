@@ -284,6 +284,17 @@ window.SB = (() => {
     return { data, error };
   }
 
+  async function mySeasonHistory() {
+    const sb = clientFn();
+    if (!sb || !_session) return { data: [], error: null };
+    try {
+      const { data, error } = await sb.rpc('my_season_history');
+      return { data: error ? [] : (data || []), error };
+    } catch (e) {
+      return { data: [], error: e };
+    }
+  }
+
   async function signOut() {
     const sb = clientFn();
     _session = null;
@@ -421,7 +432,7 @@ window.SB = (() => {
   return {
     init, refreshData, refreshSession, recheckSession, getSession, getCurrentPlayer,
     signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
-    setLeague, ensureMyPlayer, changeEmail, verifyEmailChange, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
+    setLeague, ensureMyPlayer, mySeasonHistory, changeEmail, verifyEmailChange, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
     client: clientFn,
   };
 })();

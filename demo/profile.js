@@ -29,9 +29,44 @@
     };
   }
 
+  let history = { key: null, rows: [], loading: false };
+
+  function history_key() {
+    const uid = window.SB?.getSession?.()?.user?.id || '';
+    return uid + ':' + (state.leagueSession?.leagueId ?? '');
+  }
+
+  function load_history() {
+    const key = history_key();
+    if (history.key === key || history.loading) return;
+    history = { key, rows: [], loading: true };
+    window.SB.mySeasonHistory().then(({ data }) => {
+      if (history.key !== key) return;
+      const current_league = state.leagueSession?.leagueId;
+      history = {
+        key,
+        loading: false,
+        rows: (data || []).filter(r => r.league_id !== current_league).map(r => ({
+          title: r.season_name,
+          sub: r.league_name,
+          live: false,
+          points: r.points,
+          place: r.place,
+          of: r.of_players,
+          queens: r.queens || [],
+        })).filter(r => r.queens.length),
+      };
+      if (state.phase === 'app' && state.currentTab === 'profile') window.render_profile();
+    });
+  }
+
   function past_rows(player) {
-    if (!state.sample || typeof window.sample_history !== 'function') return [];
-    return window.sample_history(player.id).map(s => ({ ...s, sub: String(s.year), live: false }));
+    if (state.sample) {
+      return typeof window.sample_history === 'function'
+        ? window.sample_history(player.id).map(s => ({ ...s, sub: String(s.year), live: false })) : [];
+    }
+    load_history();
+    return history.key === history_key() ? history.rows : [];
   }
 
   function badge_class(row) {

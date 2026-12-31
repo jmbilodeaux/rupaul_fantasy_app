@@ -91,3 +91,5 @@
 - Season 19 queen headshots: 14 cropped round-ready photos (160px, about 6 KB each) shown wherever a queen has a colored dot; queens without a photo keep initials
 - Menu: added Join a League (opens the code screen) next to Create a League
 - Profile shows only your own profile (no player dropdown); after picking a team, My Team switches to your own team
+- Profile past seasons: new RPC my_season_history (migration 00013) returns the signed-in player's finished seasons in other leagues (points, placement, team); Profile lists them under the current season. Empty until a season finishes
+- Tapping the My Team tab always returns to your own team

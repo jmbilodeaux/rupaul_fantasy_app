@@ -896,6 +896,12 @@ function update_app_bar() {
 
 function setupTabListeners() {
   document.querySelectorAll('.tab').forEach(btn => {
-    btn.onclick = () => switchTab(btn.dataset.tab);
+    btn.onclick = () => {
+      if (btn.dataset.tab === 'myteam') {
+        const me = current_player();
+        if (me) state.viewingPlayer = me.id;
+      }
+      switchTab(btn.dataset.tab);
+    };
   });
 }
