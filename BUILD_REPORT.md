@@ -81,3 +81,4 @@
 - Log in with an unknown email says to sign up instead of creating an account
 - Account page: players can edit their display name (saved to their player row and account)
 - Account page: change email with a code sent to the new address (needs the Change Email Address template to use the code, and Secure email change off in Supabase)
+- Outlook tab removed (tab, screen, script, styles and projections file); the R model and its weekly workflow are still in the repo

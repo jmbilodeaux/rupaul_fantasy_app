@@ -837,19 +837,9 @@ function renderScreen(tab) {
     case 'myteam':      renderMyTeam();      break;
     case 'teams':       renderTeams();       break;
     case 'episodes':    renderEpisodes();    break;
-    case 'outlook':     render_outlook_tab(); break;
     case 'profile':     window.render_profile(); break;
     // 'chat' is handled by chat.js which patches renderScreen
     // 'settings' is handled by meatball.js which patches renderScreen
-  }
-}
-
-function render_outlook_tab() {
-  const el = document.getElementById('screen-outlook');
-  if (el && typeof window.render_outlook === 'function') {
-    window.render_outlook(el);
-  } else if (el) {
-    el.innerHTML = '<div class="screen-header"><div class="header-title">🔮 Outlook</div><div class="header-sub">Coming soon</div></div>';
   }
 }
 

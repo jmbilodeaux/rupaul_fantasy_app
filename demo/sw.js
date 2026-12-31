@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v21';
+const cache_name = 'drag-race-v22';
 const precache = [
   './',
   './index.html',
@@ -7,8 +7,6 @@ const precache = [
   './chat.js',
   './meatball.js',
   './onboarding.js',
-  './outlook.js',
-  './outlook.css',
   './team_picker.js',
   './team_picker.css',
   './season_setup.js',
@@ -44,13 +42,6 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-
-  if (url.pathname.endsWith('/projections.json')) {
-    e.respondWith(
-      fetch(e.request, { cache: 'no-store' }).catch(() => new Response('', { status: 404 }))
-    );
-    return;
-  }
 
   e.respondWith(
     fetch(e.request)
