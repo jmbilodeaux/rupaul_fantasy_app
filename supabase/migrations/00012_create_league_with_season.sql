@@ -80,3 +80,37 @@ END; $$;
 
 REVOKE ALL ON FUNCTION public.create_league_with_season(TEXT, TEXT, TEXT, INT, JSONB, JSONB) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_league_with_season(TEXT, TEXT, TEXT, INT, JSONB, JSONB) TO authenticated;
+
+-- ── add_episode: extend a season by one episode ──────────────
+-- Allowed for app admins and for the creator of a league on that season.
+-- Usage: sb.rpc('add_episode', {p_season_id}) -> new total episode count
+CREATE OR REPLACE FUNCTION public.add_episode(p_season_id INT)
+RETURNS INT
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, extensions AS $$
+DECLARE
+  v_total INT;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not_authenticated'; END IF;
+  IF NOT (public.is_admin() OR EXISTS (
+        SELECT 1 FROM public.leagues l
+          JOIN public.players p ON p.id = l.created_by
+         WHERE l.season_id = p_season_id AND p.auth_id = auth.uid())) THEN
+    RAISE EXCEPTION 'not_admin';
+  END IF;
+
+  SELECT s.total_episodes INTO v_total FROM public.seasons s WHERE s.id = p_season_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'invalid_season'; END IF;
+  IF v_total >= 40 THEN RAISE EXCEPTION 'invalid_total_episodes'; END IF;
+
+  v_total := v_total + 1;
+  UPDATE public.seasons SET total_episodes = v_total WHERE id = p_season_id;
+  INSERT INTO public.episodes (season_id, number, title, aired)
+  VALUES (p_season_id, v_total, 'Episode ' || v_total, false)
+  ON CONFLICT (season_id, number) DO NOTHING;
+
+  RETURN v_total;
+END; $$;
+
+REVOKE ALL ON FUNCTION public.add_episode(INT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.add_episode(INT) TO authenticated;

@@ -87,3 +87,4 @@
 - Names are now escaped wherever they render, since players can type their own
 - Create a League now sets up everything at once: league name and code, cast, episodes, scoring, review (00012_create_league_with_season.sql, one all-or-nothing database call)
 - Each new league gets its own season instead of sharing the current one
+- Episode count defaults to 16; commissioners and league creators can add episodes one at a time from the Episodes tab (add_episode in 00012)

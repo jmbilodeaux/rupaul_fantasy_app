@@ -295,7 +295,8 @@
       '<label class="ss_label" for="ss_name">Season name</label>' +
       '<input id="ss_name" class="ss_input" maxlength="80" value="' + esc(ss.name) + '">' +
       '<label class="ss_label" for="ss_total">Total episodes</label>' +
-      '<input id="ss_total" class="ss_input ss_short" type="number" min="1" max="40" value="' + esc(ss.total) + '"></div>' +
+      '<input id="ss_total" class="ss_input ss_short" type="number" min="1" max="40" value="' + esc(ss.total) + '">' +
+      '<div class="ss_hint">Not sure how many yet? 16 is typical. You can add episodes any time from the Episodes tab.</div></div>' +
       '<div class="ss_card"><div class="ss_label">Queens (' + ss.queens.length + ')</div>' +
       '<div class="ss_hint">' + cap + '</div>' +
       '<div class="ss_row"><input id="ss_add" class="ss_input" list="ss_names" placeholder="Add a queen" autocomplete="off" maxlength="60">' +

@@ -403,6 +403,23 @@ function renderQueens() {
 }
 
 // ── Screen: Episodes ──────────────────────────────────────────
+function can_add_episode() {
+  return !state.sample && !!window.SUPABASE_CONFIG?.url && is_league_manager()
+    && !!state.leagueSession && SEASON_CONFIG.totalEpisodes < 40;
+}
+
+async function add_episode() {
+  if (!can_add_episode()) return;
+  const { data, error } = await window.SB.client().rpc('add_episode', { p_season_id: state.leagueSession.seasonId });
+  if (error) {
+    showToast(/function|schema cache/i.test(String(error.message)) ? 'Run the latest database update first.' : 'Could not add an episode.', true);
+    return;
+  }
+  await window.SB.refreshData();
+  showToast(`Episode ${data} added`);
+  renderAll();
+}
+
 function renderEpisodes() {
   const episodesHtml = EPISODES.map(ep => {
     const future = !ep.aired;
@@ -459,6 +476,7 @@ function renderEpisodes() {
     ${is_commissioner() && SEASON_CONFIG.airedEpisodes < SEASON_CONFIG.totalEpisodes
       ? `<button class="btn btn-primary cm-btn" onclick="openScoreModal()">📝 Enter Ep ${SEASON_CONFIG.airedEpisodes + 1} scores</button>` : ''}
     <div style="margin-top:8px;margin-bottom:16px">${episodesHtml}</div>
+    ${can_add_episode() ? `<button class="btn cm-btn" style="margin-bottom:16px" onclick="add_episode()">+ Add an episode (now ${SEASON_CONFIG.totalEpisodes})</button>` : ''}
   `;
 }
 
