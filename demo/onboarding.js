@@ -336,6 +336,8 @@ window.on_gate_cleared = function on_gate_cleared() {
 window.on_team_changed = async function on_team_changed() {
   try { await window.load_team_status(); } catch (e) { /* banner keeps last known state */ }
   update_team_banner();
+  const me = current_player();
+  if (me) state.viewingPlayer = me.id;
   if (state.phase === 'app') renderAll();
 };
 

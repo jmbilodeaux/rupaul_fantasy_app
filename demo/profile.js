@@ -6,8 +6,9 @@
   }
 
   function profile_player() {
-    const id = state.profilePlayer ?? current_player()?.id ?? state.viewingPlayer ?? getRankedPlayers()[0]?.id;
-    return LEAGUE_PLAYERS.find(p => p.id === id) || LEAGUE_PLAYERS[0] || null;
+    if (state.sample) return getRankedPlayers().map(p => LEAGUE_PLAYERS.find(l => l.id === p.id))[0] || null;
+    const me = current_player();
+    return me ? LEAGUE_PLAYERS.find(p => p.id === me.id) || null : null;
   }
 
   function current_season_row(player) {
@@ -87,34 +88,24 @@
       </div>`;
   }
 
-  window.set_profile_player = function set_profile_player(id) {
-    state.profilePlayer = Number(id);
-    window.render_profile(document.getElementById('screen-profile'));
-  };
-
   window.render_profile = function render_profile(el) {
     el = el || document.getElementById('screen-profile');
     if (!el) return;
     const player = profile_player();
     if (!player) {
-      el.innerHTML = `<div class="screen-header"><div class="header-title">👤 Profile</div></div>${empty_state_html('Profiles appear once players have joined.')}`;
+      el.innerHTML = `<div class="screen-header"><div class="header-title">👤 Profile</div></div><div class="pf_wrap"><div class="pf_empty">Your profile appears here once you have picked your team in this league.</div></div>`;
       return;
     }
     const current = current_season_row(player);
     const done = past_rows(player);
     const all = current ? [current, ...done] : done;
     const initials = player.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-    const options = [...LEAGUE_PLAYERS].sort((a, b) => a.name.localeCompare(b.name))
-      .map(p => `<option value="${p.id}"${p.id === player.id ? ' selected' : ''}>${esc_html(p.name)}</option>`).join('');
     const summary = done.length
       ? `${done.length} past season${done.length === 1 ? '' : 's'} · ${done.reduce((s, r) => s + r.points, 0).toLocaleString()} career points`
       : 'First season';
     el.innerHTML = `
       <div class="screen-header"><div class="header-title">👤 Profile</div><div class="header-sub">Season history and top queens</div></div>
       <div class="pf_wrap">
-        <label class="pf_pick"><span>Viewing</span>
-          <select onchange="set_profile_player(this.value)" aria-label="Choose a player">${options}</select>
-        </label>
         <div class="pf_head">
           <div class="pf_avatar">${esc_html(initials)}</div>
           <div><div class="pf_name">${esc_html(player.name)}</div>${player.sub ? `<div class="name_sub">${esc_html(player.sub)}</div>` : ''}<div class="pf_sub">${summary}</div></div>

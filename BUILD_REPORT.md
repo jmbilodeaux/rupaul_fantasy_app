@@ -90,3 +90,4 @@
 - Episode count defaults to 16; commissioners and league creators can add episodes one at a time from the Episodes tab (add_episode in 00012)
 - Season 19 queen headshots: 14 cropped round-ready photos (160px, about 6 KB each) shown wherever a queen has a colored dot; queens without a photo keep initials
 - Menu: added Join a League (opens the code screen) next to Create a League
+- Profile shows only your own profile (no player dropdown); after picking a team, My Team switches to your own team
