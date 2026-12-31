@@ -55,7 +55,7 @@ function update_team_banner() {
   const el = document.getElementById('team-banner');
   if (!el) return;
   const status = typeof my_team_status === 'function' ? my_team_status() : 'locked';
-  const show = state.phase === 'app' && !!window.SUPABASE_CONFIG?.url && is_league_manager()
+  const show = state.phase === 'app' && state.currentTab === 'myteam' && !!window.SUPABASE_CONFIG?.url && is_league_manager()
     && ['needs_team', 'no_profile'].includes(status);
   el.classList.toggle('show', show);
 }
@@ -848,6 +848,7 @@ function switchTab(tab) {
   document.querySelectorAll('.screen').forEach(s => {
     s.classList.toggle('active', s.id === `screen-${tab}`);
   });
+  update_team_banner();
   renderScreen(tab);
 }
 
