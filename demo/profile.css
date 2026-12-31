@@ -43,3 +43,9 @@
 .auth_mode.on { background: var(--pink); color: #fff; }
 .name_sub { font-size: 11px; color: rgba(255,255,255,0.6); font-weight: 500; margin-top: 1px; }
 .team-player-name .name_sub { margin-left: 4px; }
+.pf_line { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; color:rgba(255,255,255,0.7); }
+.pf_line strong { color:#fff; text-align:right; font-weight:600; }
+.pf_ok { color:#34C759; font-weight:800; }
+.pf_chip_bought { border-style:dashed; }
+.pf_star { color:var(--pink); font-weight:800; }
+.pf_note { font-size:11.5px; color:rgba(255,255,255,0.6); line-height:1.4; }

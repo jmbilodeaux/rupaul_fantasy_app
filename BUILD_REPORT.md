@@ -95,3 +95,6 @@
 - Tapping the My Team tab always returns to your own team
 - Pick-my-team banner shows only on the My Team tab, and only while you have no team
 - My Team shows only a Pick my team prompt (no other player's team) until you have picked in that league
+- Season 18 import: supabase/season_18_import.sql loads the full code tally for episodes 1-16 into league 1, finishes the season (winner Myki Meeks), sets winner picks from the sheet, and stores each player's final results (bought queens marked with an asterisk)
+- Migration 00014: season_results and player_links tables; join_league links (does not merge or rename) when a season is finished; claim step lists unclaimed names, accessible from the menu and prompted after joining; my_season_history reads stored results
+- Profile season cards show winner pick, bonus, bought-queen asterisks, season winner and Miss Congeniality; finished seasons skip the team gate

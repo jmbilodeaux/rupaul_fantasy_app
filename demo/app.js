@@ -55,7 +55,7 @@ function update_team_banner() {
   const el = document.getElementById('team-banner');
   if (!el) return;
   const status = typeof my_team_status === 'function' ? my_team_status() : 'locked';
-  const show = state.phase === 'app' && state.currentTab === 'myteam' && !!window.SUPABASE_CONFIG?.url && is_league_manager()
+  const show = state.phase === 'app' && state.currentTab === 'myteam' && !!window.SUPABASE_CONFIG?.url && is_league_manager() && !season_finished()
     && ['needs_team', 'no_profile'].includes(status);
   el.classList.toggle('show', show);
 }
@@ -97,7 +97,12 @@ function queenTotal(queen) {
 }
 
 // Calculate a league player's total = sum of their 5 queens' totals
+function season_finished() {
+  return SEASON_CONFIG.totalEpisodes > 0 && SEASON_CONFIG.airedEpisodes >= SEASON_CONFIG.totalEpisodes;
+}
+
 function playerTotal(player) {
+  if (typeof player.finalTotal === 'number') return player.finalTotal;
   return player.team.reduce((sum, qid) => {
     const q = getQueen(qid);
     return sum + (q ? queenTotal(q) : 0);
@@ -238,6 +243,17 @@ function renderLeaderboard() {
 // ── Screen: My Team ───────────────────────────────────────────
 function renderMyTeam() {
   const my_status = typeof my_team_status === 'function' ? my_team_status() : 'locked';
+  if (!state.sample && window.SUPABASE_CONFIG?.url && ['needs_team', 'no_profile'].includes(my_status) && season_finished()) {
+    document.getElementById('screen-myteam').innerHTML = `
+      <div class="screen-header"><div class="header-title">👑 My Team</div></div>
+      <div class="empty_state">
+        <div class="empty_state_icon">👑</div>
+        <div class="empty_state_title">This season has finished</div>
+        <div class="empty_state_sub">You weren't on a team this season. Find your name to see this season on your Profile, or browse the Teams tab.</div>
+        <button class="btn btn-primary" onclick="renderMeatballSection('link-past')">Find my name</button>
+      </div>`;
+    return;
+  }
   if (!state.sample && window.SUPABASE_CONFIG?.url && ['needs_team', 'no_profile'].includes(my_status)) {
     document.getElementById('screen-myteam').innerHTML = `
       <div class="screen-header"><div class="header-title">👑 My Team</div></div>

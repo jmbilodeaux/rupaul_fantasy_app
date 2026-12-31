@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v32';
+const cache_name = 'drag-race-v33';
 const precache = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const precache = [
   './season_setup.css',
   './sample.js',
   './headshots.js',
+  './past_seasons.js',
   './profile.js',
   './profile.css',
   './data.js',

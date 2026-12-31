@@ -300,8 +300,11 @@ async function enter_league(session) {
   state.league_owner = !!owner_code;
   state.league_code = owner_code || null;
   pending_league = null;
-  if (team_needed() && !is_league_manager()) show_gate();
-  else show_app('leaderboard');
+  if (team_needed() && !is_league_manager() && !season_finished()) show_gate();
+  else {
+    show_app('leaderboard');
+    if (season_finished() && typeof window.prompt_link_past === 'function') window.prompt_link_past();
+  }
 }
 
 function retry_enter_league() {

@@ -147,6 +147,14 @@ window.SB = (() => {
       SCORING_RULES  = rulesMap;
       SHOW_QUEENS    = buildShowQueens(queens, eqScores, rulesMap);
       LEAGUE_PLAYERS = buildLeaguePlayers(players, teamSubs);
+      try {
+        const { data: finals, error: fe } = await sb.from('season_results').select('player_id,points').eq('league_id', _leagueId);
+        if (!fe && finals && finals.length) {
+          const by_id = {};
+          finals.forEach(r => { by_id[r.player_id] = r.points; });
+          LEAGUE_PLAYERS.forEach(lp => { if (by_id[lp._uuid] !== undefined) lp.finalTotal = by_id[lp._uuid]; });
+        }
+      } catch (e) { /* season_results is optional */ }
       SEASON_CONFIG  = buildSeasonConfig(season);
       EPISODES       = buildEpisodes(episodes);
       if (!_realtime_on) { _realtime_on = true; setupRealtime(sb); }
@@ -295,6 +303,25 @@ window.SB = (() => {
     }
   }
 
+  async function pastPlayerChoices(leagueId) {
+    const sb = clientFn();
+    if (!sb || !_session) return { data: [], error: null };
+    const { data, error } = await sb.rpc('past_player_choices', { p_league_id: leagueId });
+    return { data: error ? [] : (data || []), error };
+  }
+
+  async function claimPastPlayer(leagueId, playerId) {
+    const sb = clientFn();
+    if (!sb || !_session) return { error: { message: 'Not authenticated' } };
+    return sb.rpc('claim_past_player', { p_league_id: leagueId, p_player_id: playerId });
+  }
+
+  async function unlinkPastPlayer(playerId) {
+    const sb = clientFn();
+    if (!sb || !_session) return { error: { message: 'Not authenticated' } };
+    return sb.rpc('unlink_past_player', { p_player_id: playerId });
+  }
+
   async function signOut() {
     const sb = clientFn();
     _session = null;
@@ -432,7 +459,7 @@ window.SB = (() => {
   return {
     init, refreshData, refreshSession, recheckSession, getSession, getCurrentPlayer,
     signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
-    setLeague, ensureMyPlayer, mySeasonHistory, changeEmail, verifyEmailChange, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
+    setLeague, ensureMyPlayer, mySeasonHistory, pastPlayerChoices, claimPastPlayer, unlinkPastPlayer, changeEmail, verifyEmailChange, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
     client: clientFn,
   };
 })();

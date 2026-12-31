@@ -47,6 +47,7 @@ function renderMeatballMenu() {
       ${item("renderMeatballSection('pick-team')", '🎯 Pick My Team')}
       ${item("renderMeatballSection('settings')", '⚙️ Scoring Rules')}
       ${item("renderMeatballSection('league-info')", '🏆 League Info')}
+      ${live && season_finished() ? item("renderMeatballSection('link-past')", '🔗 Link my past season') : ''}
       ${item('switch_league()', '🔑 Join a League')}
       ${item("renderMeatballSection('create-league')", '➕ Create a League')}
       ${commissioner ? `
@@ -88,6 +89,7 @@ function renderMeatballSection(section) {
     case 'edit-rules':     renderEditRulesPanel(screen); break;
     case 'pick-team':      window.render_team_picker(screen); break;
     case 'season-setup':   window.render_season_setup(screen); break;
+    case 'link-past':      window.render_link_past(screen); break;
     default: screen.innerHTML = `<div class="screen-header"><div class="screen-title">Menu</div></div>`;
   }
 }
