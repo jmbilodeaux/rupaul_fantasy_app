@@ -80,3 +80,4 @@
 - Joining a league links the person to an unclaimed player of the same full name (or the same first name if that player has no last name) that already has a team there; otherwise a new player is created
 - Log in with an unknown email says to sign up instead of creating an account
 - Account page: players can edit their display name (saved to their player row and account)
+- Account page: change email with a code sent to the new address (needs the Change Email Address template to use the code, and Secure email change off in Supabase)

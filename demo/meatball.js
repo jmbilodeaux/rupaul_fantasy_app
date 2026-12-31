@@ -124,6 +124,8 @@ function renderSettingsPanel(screen) {
 
 // ── Account Panel ───────────────────────────────────────────────────────────
 
+let account_pending_email = '';
+
 function renderAccountPanel(screen) {
   const player = current_player();
   const profile = typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
@@ -140,6 +142,21 @@ function renderAccountPanel(screen) {
         <div style="color:var(--text-sub);margin-top:4px">${esc_html(session?.user?.email || '')}</div>
         ${is_commissioner() ? '<div style="color:var(--pink);font-size:12px;margin-top:4px">Commissioner</div>' : ''}
       </div>
+      <div class="card" style="padding:16px;margin-bottom:16px">
+        <div class="section-label" style="padding:0 0 8px">CHANGE EMAIL</div>
+        ${account_pending_email ? `
+          <p class="auth_hint" style="text-align:left;margin:0 0 10px">Enter the code we sent to <strong>${esc_html(account_pending_email)}</strong>.</p>
+          <input id="account-email-code" class="join-field auth_code" type="text" inputmode="numeric" autocomplete="one-time-code"
+            maxlength="10" placeholder="Code" onkeydown="if(event.key==='Enter')confirm_email_change()" />
+          <div id="account-email-msg" class="auth_msg"></div>
+          <button id="account-email-btn" class="btn btn-primary" style="width:100%" onclick="confirm_email_change()">Confirm new email</button>
+          <button class="link-btn" onclick="cancel_email_change()">Cancel</button>` : `
+          <input id="account-email" class="join-field" type="email" inputmode="email" autocomplete="email"
+            autocapitalize="off" autocorrect="off" placeholder="New email address"
+            onkeydown="if(event.key==='Enter')start_email_change()" />
+          <div id="account-email-msg" class="auth_msg"></div>
+          <button id="account-email-btn" class="btn" style="width:100%" onclick="start_email_change()">Send code to new email</button>`}
+      </div>
       ${profile ? `
       <div class="card" style="padding:16px;margin-bottom:16px">
         <div class="section-label" style="padding:0 0 8px">DISPLAY NAME</div>
@@ -150,6 +167,48 @@ function renderAccountPanel(screen) {
       </div>` : ''}
       <button class="btn" style="width:100%" onclick="sign_out()">Sign out</button>
     </div>`;
+}
+
+function account_email_say(text) {
+  const el = document.getElementById('account-email-msg');
+  if (el) el.textContent = text || '';
+}
+
+async function start_email_change() {
+  const next = (document.getElementById('account-email')?.value || '').trim();
+  const current = (window.SB.getSession()?.user?.email || '').toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(next)) { account_email_say('Enter a valid email address.'); return; }
+  if (next.toLowerCase() === current) { account_email_say('That is already your email.'); return; }
+  const btn = document.getElementById('account-email-btn');
+  if (btn) btn.disabled = true;
+  const { error } = await window.SB.changeEmail(next);
+  if (btn) btn.disabled = false;
+  if (error) {
+    account_email_say(/already|registered|exists/i.test(String(error.message))
+      ? 'That email already has an account.'
+      : (error.message || 'Could not send the code. Try again.'));
+    return;
+  }
+  account_pending_email = next;
+  renderAccountPanel(document.getElementById('screen-settings'));
+}
+
+async function confirm_email_change() {
+  const code = (document.getElementById('account-email-code')?.value || '').trim();
+  if (!/^\d{6,10}$/.test(code)) { account_email_say('Enter the 6 to 10 digit code from your email.'); return; }
+  const btn = document.getElementById('account-email-btn');
+  if (btn) btn.disabled = true;
+  const { error } = await window.SB.verifyEmailChange(account_pending_email, code);
+  if (btn) btn.disabled = false;
+  if (error) { account_email_say('That code did not work. Check it and try again.'); return; }
+  account_pending_email = '';
+  showToast('Email updated');
+  renderAccountPanel(document.getElementById('screen-settings'));
+}
+
+function cancel_email_change() {
+  account_pending_email = '';
+  renderAccountPanel(document.getElementById('screen-settings'));
 }
 
 async function save_account_name() {
