@@ -237,6 +237,18 @@ function renderLeaderboard() {
 
 // ── Screen: My Team ───────────────────────────────────────────
 function renderMyTeam() {
+  const my_status = typeof my_team_status === 'function' ? my_team_status() : 'locked';
+  if (!state.sample && window.SUPABASE_CONFIG?.url && ['needs_team', 'no_profile'].includes(my_status)) {
+    document.getElementById('screen-myteam').innerHTML = `
+      <div class="screen-header"><div class="header-title">👑 My Team</div></div>
+      <div class="empty_state">
+        <div class="empty_state_icon">👑</div>
+        <div class="empty_state_title">You haven't picked a team yet</div>
+        <div class="empty_state_sub">Pick your queens to join the league. You can browse everyone else's teams on the Teams tab.</div>
+        <button class="btn btn-primary" onclick="renderMeatballSection('pick-team')">Pick my team</button>
+      </div>`;
+    return;
+  }
   const player = LEAGUE_PLAYERS.find(p => p.id === state.viewingPlayer) || LEAGUE_PLAYERS[0];
   if (!player) {
     document.getElementById('screen-myteam').innerHTML = `
