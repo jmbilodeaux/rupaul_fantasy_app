@@ -377,6 +377,7 @@ async function boot() {
     navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err));
   }
   setupTabListeners();
+  try { navigator.storage?.persist?.(); } catch (e) { /* non-fatal */ }
 
   if (!window.SUPABASE_CONFIG?.url) {
     state.leagueSession = { leagueId: 1, seasonId: 1, leagueName: 'Demo League' };

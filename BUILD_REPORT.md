@@ -98,3 +98,5 @@
 - Season 18 import: supabase/season_18_import.sql loads the full code tally for episodes 1-16 into league 1, finishes the season (winner Myki Meeks), sets winner picks from the sheet, and stores each player's final results (bought queens marked with an asterisk)
 - Migration 00014: season_results and player_links tables; join_league links (does not merge or rename) when a season is finished; claim step lists unclaimed names, accessible from the menu and prompted after joining; my_season_history reads stored results
 - Profile season cards show winner pick, bonus, bought-queen asterisks, season winner and Miss Congeniality; finished seasons skip the team gate
+- Chat stickers: migration 00015 adds my_stickers (private tray, 50 max) and chat_messages.sticker; Chat has a sticker button opening a tray (create with crop/shape/outline/caption, import many, paste, favorite, delete); sent stickers show large without a bubble
+- App asks the browser to keep its storage (navigator.storage.persist) to help the sign-in last
