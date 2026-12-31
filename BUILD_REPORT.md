@@ -105,3 +105,4 @@
 - Chat: touch and hold a sticker or photo to add it to your stickers; camera button (and pasting) sends a photo or meme, shrunk to fit (migration 00016)
 - Teams tab: tap a player to expand their five queens with points, eliminations and winner pick; Full breakdown opens My Team
 - Chat sticker button uses a sticker icon instead of a smiley
+- Chat keeps working if the optional sticker or image columns are not in the database yet (migrations 00015 and 00016); it just leaves those out

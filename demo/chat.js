@@ -156,16 +156,35 @@ function chat_merge(rows) {
   _chatMessages = real.concat(list.filter(m => m.chat_state));
 }
 
+const chat_optional_cols = ['sticker', 'image'];
+const chat_missing_cols = new Set();
+
+function chat_select_cols() {
+  return ['id', 'league_id', 'season_id', 'player_id', 'message']
+    .concat(chat_optional_cols.filter(c => !chat_missing_cols.has(c)), ['created_at']).join(', ');
+}
+
+function chat_missing_col(error) {
+  const m = String(error?.message || '').match(/column chat_messages\.(\w+) does not exist|Could not find the '(\w+)' column/);
+  const col = m && (m[1] || m[2]);
+  return col && chat_optional_cols.includes(col) && !chat_missing_cols.has(col) ? col : null;
+}
+
 async function chat_fetch(after_id) {
   const sb = getChatClient();
   const league_id = chat_league();
   if (!sb || league_id == null) return { error: { message: 'no_league' } };
-  let q = sb.from('chat_messages')
-    .select('id, league_id, season_id, player_id, message, sticker, image, created_at')
-    .eq('league_id', league_id);
-  q = after_id ? q.gt('id', after_id).order('id', { ascending: true }).limit(200)
-               : q.order('id', { ascending: false }).limit(100);
-  const { data, error } = await q;
+  let data = null;
+  let error = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let q = sb.from('chat_messages').select(chat_select_cols()).eq('league_id', league_id);
+    q = after_id ? q.gt('id', after_id).order('id', { ascending: true }).limit(200)
+                 : q.order('id', { ascending: false }).limit(100);
+    ({ data, error } = await q);
+    const col = error ? chat_missing_col(error) : null;
+    if (!col) break;
+    chat_missing_cols.add(col);
+  }
   if (error) return { error };
   const rows = after_id ? (data || []) : (data || []).slice().reverse();
   await chat_fill_names(rows);
@@ -341,17 +360,22 @@ async function renderChat() {
 
 async function chat_insert(pending) {
   const sb = getChatClient();
-  const { data, error } = await sb.from('chat_messages')
-    .insert({
+  let data = null;
+  let error = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = {
       league_id: chat_league(),
       season_id: chat_season(),
       player_id: pending.player_id,
       message: pending.message,
-      sticker: pending.sticker || null,
-      image: pending.image || null,
-    })
-    .select('id, league_id, season_id, player_id, message, sticker, image, created_at')
-    .single();
+    };
+    if (pending.sticker && !chat_missing_cols.has('sticker')) row.sticker = pending.sticker;
+    if (pending.image && !chat_missing_cols.has('image')) row.image = pending.image;
+    ({ data, error } = await sb.from('chat_messages').insert(row).select(chat_select_cols()).single());
+    const col = error ? chat_missing_col(error) : null;
+    if (!col) break;
+    chat_missing_cols.add(col);
+  }
   const list = _chatMessages || [];
   const at = list.findIndex(m => m.local_id === pending.local_id);
   if (error) {

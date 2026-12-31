@@ -1,4 +1,4 @@
-const cache_name = 'drag-race-v38';
+const cache_name = 'drag-race-v39';
 const precache = [
   './',
   './index.html',
