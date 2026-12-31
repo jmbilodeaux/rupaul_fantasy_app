@@ -85,3 +85,5 @@
 - Weekly model workflow removed; the R model code stays in model/ for later
 - Drag name: optional, shown as the league name with first name and last initial small underneath; blank means first name and last initial (00011_drag_name.sql)
 - Names are now escaped wherever they render, since players can type their own
+- Create a League now sets up everything at once: league name and code, cast, episodes, scoring, review (00012_create_league_with_season.sql, one all-or-nothing database call)
+- Each new league gets its own season instead of sharing the current one

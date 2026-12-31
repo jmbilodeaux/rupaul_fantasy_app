@@ -81,7 +81,7 @@ function renderMeatballSection(section) {
     case 'settings':       renderSettingsPanel(screen); break;
     case 'account':        renderAccountPanel(screen); break;
     case 'league-info':    renderLeagueInfoPanel(screen); break;
-    case 'create-league':  renderCreateLeaguePanel(screen); break;
+    case 'create-league':  window.render_create_league(screen); break;
     case 'past-scores':    renderPastScoresPanel(screen); break;
     case 'elimination':    renderEliminationPanel(screen); break;
     case 'edit-rules':     renderEditRulesPanel(screen); break;
@@ -298,125 +298,8 @@ async function load_league_code_row(league_id) {
 
 let _createLeagueState = { step: 1, name: '', joinCode: '', rules: [] };
 
-function renderCreateLeaguePanel(screen) {
-  _createLeagueState.step = 1;
-  _createLeagueState.name = '';
-  _createLeagueState.joinCode = _generateJoinCode();
-  renderCreateLeagueStep(screen);
-}
-
 function _generateJoinCode() {
   return 'LEAGUE' + Math.random().toString(36).slice(2,6).toUpperCase();
-}
-
-function renderCreateLeagueStep(screen) {
-  if (!screen) screen = document.getElementById('screen-settings');
-  if (_createLeagueState.step === 1) {
-    screen.innerHTML = `
-      <div class="screen-header">
-        <button class="back-btn" onclick="backToMain()">←</button>
-        <div class="screen-title">Create a League</div>
-      </div>
-      <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
-        <div class="section-label">STEP 1 OF 3 — LEAGUE DETAILS</div>
-        <input id="cl-name" class="join-field" type="text" placeholder="League Name" value="${esc_html(_createLeagueState.name)}" />
-        <input id="cl-code" class="join-field" type="text" placeholder="Join Code" value="${esc_html(_createLeagueState.joinCode)}" autocapitalize="characters" autocorrect="off" />
-        <div class="auth_hint" style="text-align:left">Players use this code to join. You can change it before creating.</div>
-        <button class="btn btn-primary" onclick="createLeagueStep1Next()">Next: Scoring Rules →</button>
-      </div>`;
-  } else if (_createLeagueState.step === 2) {
-    screen.innerHTML = `
-      <div class="screen-header">
-        <button class="back-btn" onclick="_createLeagueState.step=1;renderCreateLeagueStep()">←</button>
-        <div class="screen-title">Scoring Rules</div>
-      </div>
-      <div style="padding:16px">
-        <div class="section-label">STEP 2 OF 3 — CUSTOMIZE SCORING</div>
-        <div id="rules-editor-list"></div>
-        <button class="btn" style="width:100%;margin-top:8px" onclick="addRuleCard()">+ Add Rule</button>
-        <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="createLeagueStep2Next()">Next: Review →</button>
-      </div>`;
-    renderRulesEditorList();
-  } else if (_createLeagueState.step === 3) {
-    screen.innerHTML = `
-      <div class="screen-header">
-        <button class="back-btn" onclick="_createLeagueState.step=2;renderCreateLeagueStep()">←</button>
-        <div class="screen-title">Review & Create</div>
-      </div>
-      <div style="padding:16px">
-        <div class="section-label">STEP 3 OF 3 — REVIEW</div>
-        <div class="card" style="padding:16px;margin-bottom:16px">
-          <div><strong>Name:</strong> ${esc_html(_createLeagueState.name)}</div>
-          <div style="margin-top:8px"><strong>Join Code:</strong> ${esc_html(_createLeagueState.joinCode)}</div>
-          <div style="margin-top:8px"><strong>Rules:</strong> ${_createLeagueState.rules.length} scoring rules</div>
-        </div>
-        <button id="cl-submit" class="btn btn-primary" style="width:100%" onclick="createLeagueSubmit()">Create League</button>
-      </div>`;
-  }
-}
-
-function createLeagueStep1Next() {
-  const name = document.getElementById('cl-name').value.trim();
-  const code = document.getElementById('cl-code').value.trim().toUpperCase();
-  if (!name) { showToast('Enter a league name'); return; }
-  if (!code) { showToast('Enter a join code'); return; }
-  _createLeagueState.name = name;
-  _createLeagueState.joinCode = code;
-  _createLeagueState.rules = Object.entries(SCORING_RULES).map(([code, r]) => ({
-    code, points: r.points, label: r.label, shortLabel: r.shortLabel || '',
-    emoji: r.emoji || '', accumulates: !!r.accumulates, is_seasonal: !!r.is_seasonal,
-    rule_type: r.ruleType || 'flat', multiplier_of: r.multiplierOf || '',
-    multiplier_factor: r.multiplierFactor || 1, sort_order: r.sort_order || 0
-  }));
-  _createLeagueState.step = 2;
-  renderCreateLeagueStep();
-}
-
-function createLeagueStep2Next() {
-  _createLeagueState.step = 3;
-  renderCreateLeagueStep();
-}
-
-async function createLeagueSubmit() {
-  const btn = document.getElementById('cl-submit');
-  if (btn) btn.disabled = true;
-  const { data, error, rules_error } = await window.SB.createLeague(
-    _createLeagueState.name, _createLeagueState.joinCode, _createLeagueState.rules
-  );
-  if (error) {
-    if (btn) btn.disabled = false;
-    const msg = String(error.message || error);
-    showToast(/duplicate|already|unique/i.test(msg) ? 'That join code is taken. Pick another.' : 'Error: ' + msg);
-    return;
-  }
-  if (rules_error) showToast('League created, but custom scoring rules were not saved');
-  render_league_created(document.getElementById('screen-settings'), {
-    leagueId: data.id, seasonId: data.season_id, leagueName: data.name, joinCode: data.join_code,
-  });
-}
-
-let _created_league = null;
-
-function render_league_created(screen, league) {
-  _created_league = league;
-  screen.innerHTML = `
-    <div class="screen-header">
-      <div class="screen-title">League created</div>
-    </div>
-    <div style="padding:20px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center">
-      <div style="font-size:18px;font-weight:800">${esc_html(league.leagueName)}</div>
-      <div class="auth_hint">Share this code with your players. They enter it after signing in to join.</div>
-      <div class="code_display">${esc_html(league.joinCode)}</div>
-      <button class="btn" style="width:100%" onclick="copy_text('${esc_html(league.joinCode)}', 'League code copied')">Copy code</button>
-      <button class="btn btn-primary" style="width:100%" onclick="continue_after_create()">Continue</button>
-    </div>`;
-}
-
-function continue_after_create() {
-  if (!_created_league) { go_home(); return; }
-  const l = _created_league;
-  _created_league = null;
-  enter_league({ leagueId: l.leagueId, seasonId: l.seasonId, leagueName: l.leagueName });
 }
 
 // ── Scoring Rules Editor ────────────────────────────────────────────────────

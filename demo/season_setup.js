@@ -83,7 +83,8 @@
     var live = typeof SHOW_QUEENS !== 'undefined' && Array.isArray(SHOW_QUEENS) ? SHOW_QUEENS : [];
     var cfg = typeof SEASON_CONFIG !== 'undefined' ? SEASON_CONFIG : {};
     ss = {
-      mode: mode, step: 1, busy: false, error: '', done: null,
+      mode: mode, step: mode === 'league' ? 0 : 1, busy: false, error: '', done: null,
+      league_name: '', league_code: mode === 'league' && typeof _generateJoinCode === 'function' ? _generateJoinCode() : '',
       name: mode === 'edit' ? (cfg.name || '') : 'RuPaul’s Drag Race',
       total: mode === 'edit' ? (cfg.totalEpisodes || 16) : 16,
       queens: [], removed: [],
@@ -112,6 +113,15 @@
       added++;
     });
     return added;
+  }
+
+  function validate_league() {
+    var name = ss.league_name.trim();
+    if (!name || name.length > 80) return 'League name is required (80 characters max).';
+    if (!/^[A-Z0-9_-]{4,20}$/.test(ss.league_code.trim().toUpperCase())) {
+      return 'The join code needs 4 to 20 letters, numbers, dashes or underscores.';
+    }
+    return '';
   }
 
   function validate_cast() {
@@ -172,7 +182,11 @@
       invalid_rule_points: 'Points must be whole numbers from -100 to 100.',
       duplicate_rule_code: 'Duplicate scoring code.',
       invalid_rule_code: 'Scoring codes must be single letters.',
-      invalid_league: 'League not found.'
+      invalid_league: 'League not found.',
+      code_taken: 'That join code is taken. Pick another.',
+      invalid_code_format: 'The join code needs 4 to 20 letters, numbers, dashes or underscores.',
+      invalid_queen_count: 'A season needs 3 to 30 queens.',
+      create_league_with_season: 'The league setup update has not been applied to the database yet.'
     };
     var key = Object.keys(map).filter(function (k) { return String(m).indexOf(k) >= 0; })[0];
     return key ? map[key] : m;
@@ -189,6 +203,21 @@
     });
     if (res.error) throw res.error;
     return res.data;
+  }
+
+  async function submit_league() {
+    var sb = window.SB.client();
+    if (!sb) throw new Error('Supabase not configured');
+    var code = ss.league_code.trim().toUpperCase();
+    var res = await sb.rpc('create_league_with_season', {
+      p_name: ss.league_name.trim(), p_join_code: code,
+      p_season_name: ss.name.trim(), p_total_episodes: Number(ss.total),
+      p_queens: queens_payload(ss.queens), p_rules: rules_payload()
+    });
+    if (res.error) throw res.error;
+    var row = Array.isArray(res.data) ? res.data[0] : res.data;
+    if (!row) throw new Error('League was not created');
+    return { league_id: row.league_id, season_id: row.season_id, name: row.league_name, code: row.join_code || code };
   }
 
   async function submit_edit() {
@@ -222,20 +251,31 @@
   function header_html(back_action) {
     return '<div class="screen-header">' +
       '<button class="back-btn" data-act="' + back_action + '">←</button>' +
-      '<div class="screen-title">Season setup</div></div>';
+      '<div class="screen-title">' + (ss && ss.mode === 'league' ? 'Create a league' : 'Season setup') + '</div></div>';
   }
 
   function steps_html() {
-    var labels = ['Cast', 'Scoring', 'Review'];
+    var league = ss.mode === 'league';
+    var labels = league ? ['League', 'Cast', 'Scoring', 'Review'] : ['Cast', 'Scoring', 'Review'];
     return '<div class="ss_steps">' + labels.map(function (l, i) {
-      var n = i + 1;
+      var n = i + (league ? 0 : 1);
       var cls = n === ss.step ? ' ss_on' : (n < ss.step ? ' ss_past' : '');
-      return '<div class="ss_step' + cls + '"><span>' + n + '</span>' + l + '</div>';
+      return '<div class="ss_step' + cls + '"><span>' + (i + 1) + '</span>' + l + '</div>';
     }).join('') + '</div>';
   }
 
   function error_html() {
     return ss.error ? '<div class="ss_error" role="alert">' + esc(ss.error) + '</div>' : '';
+  }
+
+  function league_html() {
+    return '<div class="ss_card">' +
+      '<label class="ss_label" for="ss_lname">League name</label>' +
+      '<input id="ss_lname" class="ss_input" maxlength="80" placeholder="e.g. Office Drag League" value="' + esc(ss.league_name) + '">' +
+      '<label class="ss_label" for="ss_lcode">Join code</label>' +
+      '<input id="ss_lcode" class="ss_input" maxlength="20" autocapitalize="characters" autocorrect="off" value="' + esc(ss.league_code) + '">' +
+      '<div class="ss_hint">Players enter this code after signing in to join. You can change it now.</div></div>' +
+      '<div class="ss_card ss_hint">Next you will add the cast and scoring for this league\'s season, so it is ready to play as soon as you create it.</div>';
   }
 
   function cast_html() {
@@ -264,7 +304,7 @@
       '<details class="ss_paste"><summary>Paste many</summary>' +
       '<textarea id="ss_bulk" class="ss_input" rows="4" placeholder="One per line or comma-separated"></textarea>' +
       '<div class="ss_row"><button class="btn" data-act="add_bulk">Add pasted</button>' +
-      (ss.mode === 'new' ? '<button class="btn" data-act="add_template">Use template cast</button>' : '') +
+      (ss.mode !== 'edit' ? '<button class="btn" data-act="add_template">Use template cast</button>' : '') +
       '</div></details>' +
       '<div class="ss_queens">' + (rows || '<div class="ss_hint">No queens yet.</div>') + '</div></div>';
   }
@@ -300,7 +340,10 @@
     var attach = ss.mode === 'new' && current_league_id()
       ? '<label class="ss_check"><input type="checkbox" id="ss_attach"' + (ss.attach_league ? ' checked' : '') +
         '> Switch my league to this season and apply these rules</label>' : '';
-    return '<div class="ss_card"><div class="ss_label">' + esc(ss.name) + '</div>' +
+    var league_card = ss.mode === 'league'
+      ? '<div class="ss_card"><div class="ss_label">' + esc(ss.league_name) + '</div>' +
+        '<div class="ss_hint">Join code: <b>' + esc(ss.league_code.trim().toUpperCase()) + '</b></div></div>' : '';
+    return league_card + '<div class="ss_card"><div class="ss_label">' + esc(ss.name) + '</div>' +
       '<div class="ss_hint">' + esc(ss.total) + ' episodes · ' + ss.queens.length + ' queens</div>' +
       '<div class="ss_chips">' + ss.queens.map(function (q) {
         return '<span class="ss_chip"><i style="background:' + esc(q.color) + '"></i>' + esc(q.name) + '</span>';
@@ -309,6 +352,16 @@
   }
 
   function done_html() {
+    if (ss.done.mode === 'league') {
+      return '<div class="ss_card ss_done"><div class="ss_big">✅</div>' +
+        '<div class="ss_label">League created</div>' +
+        '<div class="ss_hint">' + esc(ss.done.name) + '</div>' +
+        '<div class="code_display">' + esc(ss.done.code) + '</div>' +
+        '<ol class="ss_next"><li>Share this code. Players sign in, enter it, and pick their own team once.</li>' +
+        '<li>Teams stay open until you lock them.</li></ol>' +
+        '<button class="btn" data-act="copy_code">Copy code</button>' +
+        '<button class="btn btn-primary" data-act="open_league">Open league</button></div>';
+    }
     var created = ss.done.mode === 'new';
     return '<div class="ss_card ss_done"><div class="ss_big">✅</div>' +
       '<div class="ss_label">' + (created ? 'Season created' : 'Season updated') + '</div>' +
@@ -328,9 +381,10 @@
 
   function footer_html() {
     var last = ss.step === 3;
-    var label = ss.mode === 'edit' ? 'Save changes' : 'Create season';
+    var label = ss.mode === 'edit' ? 'Save changes' : ss.mode === 'league' ? 'Create league' : 'Create season';
+    var first = ss.mode === 'league' ? 0 : 1;
     return '<div class="ss_foot">' +
-      '<button class="btn" data-act="prev"' + (ss.busy ? ' disabled' : '') + '>' + (ss.step === 1 ? 'Cancel' : 'Back') + '</button>' +
+      '<button class="btn" data-act="prev"' + (ss.busy ? ' disabled' : '') + '>' + (ss.step === first ? 'Cancel' : 'Back') + '</button>' +
       '<button class="btn btn-primary" data-act="next"' + (ss.busy ? ' disabled' : '') + '>' +
       (last ? (ss.busy ? 'Saving…' : label) : 'Next') + '</button></div>';
   }
@@ -350,6 +404,10 @@
     });
     var a = el.querySelector('#ss_attach');
     if (a) ss.attach_league = a.checked;
+    var ln = el.querySelector('#ss_lname');
+    var lc = el.querySelector('#ss_lcode');
+    if (ln) ss.league_name = ln.value;
+    if (lc) ss.league_code = lc.value;
   }
 
   function draw(el) {
@@ -362,7 +420,7 @@
       wrap.innerHTML = header_html('exit') + '<div class="ss_body">' + done_html() + '</div>';
       return;
     }
-    var body = ss.step === 1 ? cast_html() : ss.step === 2 ? rules_html() : review_html();
+    var body = ss.step === 0 ? league_html() : ss.step === 1 ? cast_html() : ss.step === 2 ? rules_html() : review_html();
     wrap.innerHTML = header_html('prev') + '<div class="ss_body">' + steps_html() + error_html() + body + footer_html() + '</div>';
   }
 
@@ -393,15 +451,25 @@
       return;
     }
 
+    if (act === 'copy_code') { if (typeof copy_text === 'function') copy_text(ss.done.code, 'League code copied'); return; }
+    if (act === 'open_league') {
+      var done = ss.done;
+      ss = null;
+      if (typeof enter_league === 'function') enter_league({ leagueId: done.league_id, seasonId: done.season_id, leagueName: done.name });
+      return;
+    }
+
     if (act === 'prev') {
       ss.error = '';
-      if (ss.step === 1) { ss = null; } else { ss.step--; }
+      if (ss.mode === 'league' && ss.step === 0) { exit_screen(); return; }
+      if (ss.step === 1 && ss.mode !== 'league') { ss = null; } else { ss.step--; }
       draw(el);
       return;
     }
     if (act === 'next') {
       ss.error = '';
-      if (ss.step === 1) { ss.error = validate_cast(); if (!ss.error) ss.step = 2; }
+      if (ss.step === 0) { ss.error = validate_league(); if (!ss.error) ss.step = 1; }
+      else if (ss.step === 1) { ss.error = validate_cast(); if (!ss.error) ss.step = 2; }
       else if (ss.step === 2) { ss.error = validate_rules(); if (!ss.error) ss.step = 3; }
       else { await submit(el); return; }
       draw(el);
@@ -449,10 +517,18 @@
   async function submit(el) {
     var e1 = validate_cast();
     var e2 = validate_rules();
-    if (e1 || e2) { ss.error = e1 || e2; draw(el); return; }
+    var e0 = ss.mode === 'league' ? validate_league() : '';
+    if (e0 || e1 || e2) { ss.error = e0 || e1 || e2; draw(el); return; }
     ss.busy = true;
     draw(el);
     try {
+      if (ss.mode === 'league') {
+        var made = await submit_league();
+        ss.busy = false;
+        ss.done = { mode: 'league', season_id: made.season_id, league_id: made.league_id, name: made.name, code: made.code };
+        draw(el);
+        return;
+      }
       var id = ss.mode === 'new' ? await submit_new() : await submit_edit();
       if (window.SB && typeof window.SB.refreshData === 'function') await window.SB.refreshData();
       ss.busy = false;
@@ -464,14 +540,7 @@
     draw(el);
   }
 
-  window.render_season_setup = function (el) {
-    if (!el) return;
-    if (!(typeof is_commissioner === 'function' && is_commissioner())) {
-      el.innerHTML = '<div class="season_setup">' + header_html('exit') +
-        '<div class="ss_body"><div class="ss_card ss_hint">Commissioner only.</div></div></div>';
-      el.querySelector('[data-act="exit"]').onclick = exit_screen;
-      return;
-    }
+  function mount(el, mode) {
     ss = null;
     el.innerHTML = '<div class="season_setup"></div>';
     var wrap = el.querySelector('.season_setup');
@@ -486,6 +555,23 @@
         if (b) b.click();
       }
     });
+    if (mode) init_state(mode);
     draw(el);
+  }
+
+  window.render_season_setup = function (el) {
+    if (!el) return;
+    if (!(typeof is_commissioner === 'function' && is_commissioner())) {
+      el.innerHTML = '<div class="season_setup">' + header_html('exit') +
+        '<div class="ss_body"><div class="ss_card ss_hint">Commissioner only.</div></div></div>';
+      el.querySelector('[data-act="exit"]').onclick = exit_screen;
+      return;
+    }
+    mount(el, null);
+  };
+
+  window.render_create_league = function (el) {
+    if (!el) return;
+    mount(el, 'league');
   };
 })();
