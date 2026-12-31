@@ -101,3 +101,4 @@
 - Chat stickers: migration 00015 adds my_stickers (private tray, 50 max) and chat_messages.sticker; Chat has a sticker button opening a tray (create with crop/shape/outline/caption, import many, paste, favorite, delete); sent stickers show large without a bubble
 - App asks the browser to keep its storage (navigator.storage.persist) to help the sign-in last
 - Sign-in opens the league with the newest season. A remembered league is only reused if no newer season exists among your leagues
+- Fixed a white band under the tab bar on iPhone: the app now fills the full screen on phones and the page background is dark
