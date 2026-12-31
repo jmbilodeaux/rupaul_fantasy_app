@@ -221,7 +221,9 @@ async function after_sign_in() {
   }
   state.my_leagues = rows;
   const saved = read_saved_league();
-  const pick = rows.find(r => saved && r.league_id === saved.leagueId) || rows[0];
+  const newest = rows.reduce((best, r) => (!best || r.season_id > best.season_id || (r.season_id === best.season_id && r.league_id > best.league_id)) ? r : best, null);
+  const kept = saved ? rows.find(r => r.league_id === saved.leagueId) : null;
+  const pick = kept && newest && kept.season_id >= newest.season_id ? kept : newest;
   if (!pick) { clear_saved_league(); show_join(); return; }
   await enter_league(league_session_from_row(pick));
 }
