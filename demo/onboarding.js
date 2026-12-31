@@ -1,5 +1,7 @@
 const saved_league_key = 'drfl_league_session';
 let auth_email = '';
+let auth_name = '';
+let auth_mode = 'signup';
 let pending_league = null;
 
 function esc_html(s) {
@@ -117,7 +119,16 @@ function render_auth_email() {
   document.getElementById('screen-auth').innerHTML = `
     <div class="join-screen">
       <div class="join-title">🏁 Drag Race Fantasy League</div>
-      <p class="auth_hint">Sign up or log in. We'll email you a code — no password needed.</p>
+      <div class="auth_modes" role="tablist">
+        <button class="auth_mode${auth_mode === 'signup' ? ' on' : ''}" role="tab" aria-selected="${auth_mode === 'signup'}" onclick="set_auth_mode('signup')">Sign up</button>
+        <button class="auth_mode${auth_mode === 'login' ? ' on' : ''}" role="tab" aria-selected="${auth_mode === 'login'}" onclick="set_auth_mode('login')">Log in</button>
+      </div>
+      <p class="auth_hint">${auth_mode === 'signup'
+        ? "Tell us your name and email. We'll send a code, no password needed."
+        : "Enter your email and we'll send you a code."}</p>
+      ${auth_mode === 'signup' ? `<input id="auth-name" class="join-field" type="text" autocomplete="name"
+        autocapitalize="words" maxlength="40" placeholder="Your name (shown in your league)" value="${esc_html(auth_name)}"
+        onkeydown="if(event.key==='Enter')document.getElementById('auth-email').focus()" />` : ''}
       <input id="auth-email" class="join-field" type="email" inputmode="email" autocomplete="email"
         autocapitalize="off" autocorrect="off" placeholder="Your email address" value="${esc_html(auth_email)}"
         onkeydown="if(event.key==='Enter')auth_send_code()" />
@@ -141,15 +152,29 @@ function render_auth_code() {
     </div>`;
 }
 
+function set_auth_mode(mode) {
+  auth_name = (document.getElementById('auth-name')?.value || auth_name).trim();
+  auth_email = (document.getElementById('auth-email')?.value || auth_email).trim();
+  auth_mode = mode;
+  render_auth_email();
+}
+
 async function auth_send_code(resend) {
-  if (!resend) auth_email = (document.getElementById('auth-email')?.value || '').trim();
+  if (!resend) {
+    auth_email = (document.getElementById('auth-email')?.value || '').trim();
+    if (auth_mode === 'signup') auth_name = (document.getElementById('auth-name')?.value || '').trim().replace(/\s+/g, ' ');
+  }
+  if (auth_mode === 'signup' && auth_name.length < 2) { set_inline_msg('Enter your name.'); return; }
   if (!/^\S+@\S+\.\S+$/.test(auth_email)) { set_inline_msg('Enter a valid email address.'); return; }
   const btn = document.getElementById('auth-send-btn');
   if (btn) btn.disabled = true;
-  const { error } = await window.SB.signInWithEmail(auth_email);
+  const signing_up = auth_mode === 'signup';
+  const { error } = await window.SB.signInWithEmail(auth_email, signing_up ? auth_name : null, signing_up);
   if (error) {
     if (btn) btn.disabled = false;
-    set_inline_msg(error.message || 'Could not send the code. Try again.');
+    set_inline_msg(!signing_up && /signups not allowed|not allowed for otp/i.test(String(error.message))
+      ? "We couldn't find an account for that email. Try Sign up."
+      : (error.message || 'Could not send the code. Try again.'));
     return;
   }
   if (resend) { set_inline_msg('Code sent again.'); return; }
@@ -176,6 +201,7 @@ function is_auth_error(error) {
 
 async function after_sign_in() {
   show_loading('Signing you in…');
+  await window.SB.ensureMyPlayer();
   let { data: rows, error } = await window.SB.myLeagues();
   if (error && is_auth_error(error) && await window.SB.refreshSession()) {
     ({ data: rows, error } = await window.SB.myLeagues());
@@ -241,6 +267,7 @@ async function join_with_code() {
       : (msg || 'Could not join. Try again.'));
     return;
   }
+  if (typeof window.reset_team_status === 'function') window.reset_team_status();
   await enter_league(league_session_from_row(data));
 }
 
@@ -315,6 +342,7 @@ async function sign_out() {
   await window.SB.signOut();
   reset_local_state();
   auth_email = '';
+  auth_name = '';
   show_auth();
 }
 

@@ -73,3 +73,9 @@
 - Sample history: Seasons 12 to 14 with real queen names; points and league placements are generated (seeded, stable per player)
 - Live leagues: Profile shows the current season now; past seasons appear as seasons are completed
 - Service worker cache bumped to v17
+
+## Round 6: name at sign-up
+- Sign-up / Log in tabs; sign-up asks for name and email, log in asks for email only
+- Name is stored with the account and becomes the player name automatically (00010_signup_name.sql: ensure_my_player)
+- Joining a league links the person to an unclaimed player of the same name that already has a team there; otherwise a new player is created
+- Log in with an unknown email says to sign up instead of creating an account

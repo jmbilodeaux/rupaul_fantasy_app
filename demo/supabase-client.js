@@ -239,13 +239,26 @@ window.SB = (() => {
     return LEAGUE_PLAYERS.find(p => p._authId === _session.user.id) || null;
   }
 
-  async function signInWithEmail(email) {
+  async function signInWithEmail(email, name, create_user) {
     const sb = clientFn();
     if (!sb) return { error: { message: 'Supabase not configured' } };
-    return sb.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.href.split('#')[0] },
-    });
+    const options = {
+      emailRedirectTo: window.location.href.split('#')[0],
+      shouldCreateUser: create_user !== false,
+    };
+    if (name) options.data = { display_name: name };
+    return sb.auth.signInWithOtp({ email, options });
+  }
+
+  async function ensureMyPlayer() {
+    const sb = clientFn();
+    if (!sb) return null;
+    try {
+      const { data, error } = await sb.rpc('ensure_my_player');
+      return error ? null : data;
+    } catch (e) {
+      return null;
+    }
   }
 
   async function verifyOtpCode(email, token) {
@@ -393,7 +406,7 @@ window.SB = (() => {
   return {
     init, refreshData, refreshSession, recheckSession, getSession, getCurrentPlayer,
     signInWithEmail, verifyOtpCode, signOut, postEpisodeScores, eliminateQueen,
-    setLeague, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
+    setLeague, ensureMyPlayer, myLeagues, joinLeagueByCode, leagueJoinCode, createLeague, updateLeagueRules, getLeagueRules,
     client: clientFn,
   };
 })();
