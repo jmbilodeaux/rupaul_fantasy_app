@@ -117,7 +117,7 @@
         </label>
         <div class="pf_head">
           <div class="pf_avatar">${esc_html(initials)}</div>
-          <div><div class="pf_name">${esc_html(player.name)}</div><div class="pf_sub">${summary}</div></div>
+          <div><div class="pf_name">${esc_html(player.name)}</div>${player.sub ? `<div class="name_sub">${esc_html(player.sub)}</div>` : ''}<div class="pf_sub">${summary}</div></div>
         </div>
         ${stat_tiles(done)}
         ${best_queen_card(all)}

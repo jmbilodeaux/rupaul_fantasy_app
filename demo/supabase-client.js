@@ -92,6 +92,7 @@ window.SB = (() => {
         _uuid: p.id,
         _authId: p.auth_id,   // the Supabase Auth user ID — used to match the session
         name: p.display_name,
+        sub: p.drag_name && p.real_label ? p.real_label : '',
         isAdmin: p.is_admin,
         team: subMap[p.id].queen_ids,
         pickedWinner: subMap[p.id].winner_pick,
@@ -246,7 +247,7 @@ window.SB = (() => {
       emailRedirectTo: window.location.href.split('#')[0],
       shouldCreateUser: create_user !== false,
     };
-    if (name) options.data = { display_name: `${name.first} ${name.last}`.slice(0, 40), first_name: name.first, last_name: name.last };
+    if (name) options.data = { display_name: `${name.first} ${name.last.charAt(0).toUpperCase()}.`.slice(0, 40), first_name: name.first, last_name: name.last };
     return sb.auth.signInWithOtp({ email, options });
   }
 

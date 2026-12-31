@@ -60,7 +60,7 @@
     if (!session || !sb) { cache = { uid: null, player: undefined, team: null }; return cache; }
     const uid = session.user.id;
     const { data: player, error: pe } = await sb.from('players')
-      .select('id,display_name,is_admin,auth_id').eq('auth_id', uid).maybeSingle();
+      .select('id,display_name,drag_name,real_label,is_admin,auth_id').eq('auth_id', uid).maybeSingle();
     if (pe) throw pe;
     let team = null;
     if (player) {

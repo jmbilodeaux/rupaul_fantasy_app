@@ -131,6 +131,11 @@ function renderAccountPanel(screen) {
   const profile = typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
   const session = window.SB.getSession();
   const name = player?.name || profile?.display_name || 'Signed in';
+  const meta = session?.user?.user_metadata || {};
+  const names = {
+    first: meta.first_name || (profile && !profile.real_label ? profile.display_name : '') || '',
+    last: meta.last_name || '',
+  };
   screen.innerHTML = `
     <div class="screen-header">
       <button class="back-btn" onclick="backToMain()">←</button>
@@ -159,9 +164,16 @@ function renderAccountPanel(screen) {
       </div>
       ${profile ? `
       <div class="card" style="padding:16px;margin-bottom:16px">
-        <div class="section-label" style="padding:0 0 8px">DISPLAY NAME</div>
-        <input id="account-name" class="join-field" type="text" maxlength="40" autocomplete="name"
-          value="${esc_html(profile.display_name)}" onkeydown="if(event.key==='Enter')save_account_name()" />
+        <div class="section-label" style="padding:0 0 8px">YOUR NAME</div>
+        <input id="account-first" class="join-field" type="text" maxlength="30" autocomplete="given-name"
+          placeholder="First name" value="${esc_html(names.first)}" />
+        <input id="account-last" class="join-field" type="text" maxlength="30" autocomplete="family-name"
+          placeholder="Last name" value="${esc_html(names.last)}" style="margin-top:8px" />
+        <div class="section-label" style="padding:14px 0 8px">DRAG NAME (OPTIONAL)</div>
+        <input id="account-drag" class="join-field" type="text" maxlength="40"
+          placeholder="Your drag name" value="${esc_html(profile.drag_name || '')}"
+          onkeydown="if(event.key==='Enter')save_account_name()" style="margin-top:0" />
+        <p class="auth_hint" style="text-align:left;margin:8px 0 0">With a drag name, that is what shows in the league and your first name and last initial appear small underneath. Without one, the league shows your first name and last initial.</p>
         <div id="account-msg" class="auth_msg"></div>
         <button id="account-save" class="btn btn-primary" style="width:100%" onclick="save_account_name()">Save changes</button>
       </div>` : ''}
@@ -215,21 +227,30 @@ async function save_account_name() {
   const profile = typeof window.my_player_profile === 'function' ? window.my_player_profile() : null;
   const msg = document.getElementById('account-msg');
   const say = (t) => { if (msg) msg.textContent = t || ''; };
-  const name = (document.getElementById('account-name')?.value || '').trim().replace(/\s+/g, ' ');
+  const clean = (id) => (document.getElementById(id)?.value || '').trim().replace(/\s+/g, ' ');
   if (!profile) return;
-  if (name.length < 2) { say('Enter a name of at least 2 characters.'); return; }
-  if (name === profile.display_name) { say('No changes to save.'); return; }
+  const first = clean('account-first');
+  const last = clean('account-last');
+  const drag = clean('account-drag');
+  if (!first || !last) { say('Enter your first and last name.'); return; }
+  const real = `${first} ${last.charAt(0).toUpperCase()}.`.slice(0, 40);
+  const shown = (drag || real).slice(0, 40);
+  if (shown === profile.display_name && real === profile.real_label && (drag || null) === (profile.drag_name || null)) {
+    say('No changes to save.');
+    return;
+  }
   const btn = document.getElementById('account-save');
   if (btn) btn.disabled = true;
   const sb = window.SB.client();
-  const { error } = await sb.from('players').update({ display_name: name }).eq('id', profile.id);
+  const { error } = await sb.from('players')
+    .update({ display_name: shown, drag_name: drag || null, real_label: real }).eq('id', profile.id);
   if (btn) btn.disabled = false;
   if (error) { say('Could not save. Check your connection and try again.'); return; }
-  try { await sb.auth.updateUser({ data: { display_name: name } }); } catch (e) { /* metadata is best effort */ }
+  try { await sb.auth.updateUser({ data: { first_name: first, last_name: last, display_name: real } }); } catch (e) { /* metadata is best effort */ }
   try { await window.refresh_team_status(); } catch (e) { /* keeps last known */ }
   try { await window.SB.refreshData(); } catch (e) { /* keeps last known */ }
   say('');
-  showToast('Name updated');
+  showToast('Saved');
   renderAccountPanel(document.getElementById('screen-settings'));
 }
 

@@ -219,7 +219,8 @@ function renderLeaderboard() {
              onclick="selectPlayer(${p.id}); switchTab('myteam')">
           <div class="rank-chip ${top ? 'rank-' + rank : 'rank-n'}">${medal}</div>
           <div class="row-info">
-            <div class="row-name">${p.name}</div>
+            <div class="row-name">${esc_html(p.name)}</div>
+            ${p.sub ? `<div class="name_sub">${esc_html(p.sub)}</div>` : ''}
             <div class="row-sub">
               ${top
                 ? `<span class="winnings-tag">💰 $${getPotWinning(rank)} projected</span>`
@@ -312,7 +313,8 @@ function renderMyTeam() {
   document.getElementById('screen-myteam').innerHTML = `
     <div class="team-player-header">
       <div class="header-sub" style="margin-bottom:4px">${is_me ? 'Your team' : 'Team'}</div>
-      <div class="header-title">${player.name}</div>
+      <div class="header-title">${esc_html(player.name)}</div>
+      ${player.sub ? `<div class="name_sub">${esc_html(player.sub)}</div>` : ''}
       ${me && !is_me ? `<button class="link-btn" onclick="selectPlayer(${me.id}); renderMyTeam()">← Back to my team</button>` : ''}
       <div class="team-total-row" style="margin-top:12px">
         <div>
@@ -516,7 +518,7 @@ function renderTeams() {
         <div class="team-card-left">
           <div class="team-rank-sm ${rank<=3?'medal':''}">${medal}</div>
           <div>
-            <div class="team-player-name">${isMe ? '★ ' : ''}${p.name}</div>
+            <div class="team-player-name">${isMe ? '★ ' : ''}${esc_html(p.name)}${p.sub ? ` <span class="name_sub">${esc_html(p.sub)}</span>` : ''}</div>
             <div class="team-queen-dots">${queenDots}</div>
             ${p.pickedWinner ? `<div class="team-win-pick">👑 Pick: ${getQueen(p.pickedWinner)?.name || '?'}</div>` : ''}
           </div>
@@ -711,7 +713,7 @@ function updateScorePreview() {
     <div class="preview-title">How player scores will change</div>
     ${deltas.map(({ player, delta }) => `
       <div class="preview-row">
-        <div class="preview-name">${player.name}</div>
+        <div class="preview-name">${esc_html(player.name)}</div>
         <div class="preview-delta">${delta > 0 ? '+' : ''}${delta} pts</div>
       </div>
     `).join('')}

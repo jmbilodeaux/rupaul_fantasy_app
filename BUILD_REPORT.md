@@ -83,3 +83,5 @@
 - Account page: change email with a code sent to the new address (needs the Change Email Address template to use the code, and Secure email change off in Supabase)
 - Outlook tab removed (tab, screen, script, styles and projections file); the R model and its weekly workflow are still in the repo
 - Weekly model workflow removed; the R model code stays in model/ for later
+- Drag name: optional, shown as the league name with first name and last initial small underneath; blank means first name and last initial (00011_drag_name.sql)
+- Names are now escaped wherever they render, since players can type their own
