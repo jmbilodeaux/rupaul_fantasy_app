@@ -30,7 +30,7 @@
   }
 
   function dot(q, cls) {
-    return `<span class="tp_dot ${cls || ''}" style="background:${esc(q.color || '#FF1493')}">${esc(initials(q.name))}</span>`;
+    return `<span class="tp_dot ${cls || ''}" style="${esc(window.dot_bg ? window.dot_bg(q, q.color || '#FF1493') : 'background:' + (q.color || '#FF1493'))}">${esc(initials(q.name))}</span>`;
   }
 
   function error_text(err) {

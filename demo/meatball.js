@@ -47,6 +47,7 @@ function renderMeatballMenu() {
       ${item("renderMeatballSection('pick-team')", '🎯 Pick My Team')}
       ${item("renderMeatballSection('settings')", '⚙️ Scoring Rules')}
       ${item("renderMeatballSection('league-info')", '🏆 League Info')}
+      ${item('switch_league()', '🔑 Join a League')}
       ${item("renderMeatballSection('create-league')", '➕ Create a League')}
       ${commissioner ? `
       <div class="meatball-menu-divider"></div>

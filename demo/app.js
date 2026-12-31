@@ -261,7 +261,7 @@ function renderMyTeam() {
 
     return `
       <div class="queen-card ${isWinner ? 'winner-pick' : ''} ${elim ? 'eliminated' : ''}">
-        <div class="queen-dot" style="background:${queen.color}">${initials}</div>
+        <div class="queen-dot" style="${dot_bg(queen)}">${initials}</div>
         <div class="queen-info">
           <div class="queen-name">${queen.name}</div>
           <div class="queen-status ${elim ? 'out' : 'active'}">
@@ -306,7 +306,7 @@ function renderMyTeam() {
     if (!q) return '';
     const initials = q.name.split(' ').map(w => w[0]).join('').slice(0, 2);
     return `<div class="ep-queen-header" title="${q.name}">
-      <span class="q-dot-sm" style="background:${q.color}">${initials}</span>
+      <span class="q-dot-sm" style="${dot_bg(q)}">${initials}</span>
     </div>`;
   }).join('');
 
@@ -370,7 +370,7 @@ function renderQueens() {
 
     return `
       <div class="queen-stat-card ${q.eliminated ? 'elim-card' : ''}">
-        <div class="queen-dot" style="background:${q.color};width:46px;height:46px;font-size:16px">${initials}</div>
+        <div class="queen-dot" style="${dot_bg(q)};width:46px;height:46px;font-size:16px">${initials}</div>
         <div class="queen-info" style="flex:1">
           <div class="queen-name">${q.name}</div>
           <div class="queen-status ${q.eliminated ? 'out' : 'active'}">
@@ -439,7 +439,7 @@ function renderEpisodes() {
           const initials = q.name.split(' ').map(w=>w[0]).join('').slice(0,2);
           return `
             <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--card-border)">
-              <div class="queen-dot" style="background:${q.color};width:32px;height:32px;font-size:11px;flex-shrink:0">${initials}</div>
+              <div class="queen-dot" style="${dot_bg(q)};width:32px;height:32px;font-size:11px;flex-shrink:0">${initials}</div>
               <div style="flex:1">
                 <div style="font-size:13px;font-weight:600;color:var(--text)">${q.name}</div>
                 <div style="margin-top:3px">${renderCodeChips(codes)}</div>
@@ -498,7 +498,7 @@ function renderTeams() {
           return `<button class="qf-chip ${filter===q.id ? 'active' : ''} ${q.eliminated ? 'elim' : ''}"
                           style="--qcolor:${q.color}"
                           onclick="setTeamsFilter(${q.id})">
-            <span class="qf-dot" style="background:${q.color}">${initials}</span>
+            <span class="qf-dot" style="${dot_bg(q)}">${initials}</span>
             ${q.name.split(' ')[0]} (${count})
           </button>`;
         }).join('')}
@@ -524,7 +524,7 @@ function renderTeams() {
       const isHighlit = filter === qid;
       return `
         <div class="team-queen-dot ${q.eliminated ? 'elim' : ''} ${isHighlit ? 'highlit' : ''}"
-             style="background:${q.eliminated ? '#333' : q.color}"
+             style="${dot_bg(q, q.eliminated ? '#333' : q.color)}"
              title="${q.name}${isWinner ? ' 👑' : ''}${q.eliminated ? ' (eliminated)' : ''}">
           ${initials}${isWinner ? '<span class="crown-pip">👑</span>' : ''}
         </div>
@@ -598,7 +598,7 @@ function renderScoreModal() {
       <div class="queen-score-entry" id="qse-${queen.id}">
         <div class="qse-header">
           <div style="display:flex;align-items:center;gap:10px">
-            <div class="queen-dot" style="background:${queen.color};width:38px;height:38px;font-size:13px;flex-shrink:0">${initials}</div>
+            <div class="queen-dot" style="${dot_bg(queen)};width:38px;height:38px;font-size:13px;flex-shrink:0">${initials}</div>
             <div class="qse-name">${queen.name}</div>
           </div>
           <div class="qse-ep-pts ${epPts > 0 ? 'pos' : epPts < 0 ? 'neg' : 'zero'}">${epPts > 0 ? '+' : ''}${epPts}</div>
